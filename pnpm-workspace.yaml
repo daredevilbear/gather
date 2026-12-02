@@ -19,6 +19,8 @@ overrides:
   "undici@>=8.0.0 <8.12.2": 8.12.2
   # Bound IPv6 zone parsing in the Kubernetes client's SOCKS dependencies.
   "ip-address@>=10.0.0 <10.7.4": 10.7.4
+  # Patch the Kubernetes client's ws dependency (GHSA-37g9-w4hg-h9qr).
+  "@kubernetes/client-node@2.0.1>ws": 8.23.1
   # Bound oversized collection validation in development lint dependencies.
   "zod@>=4.0.0 <4.6.6": 4.6.6
 
