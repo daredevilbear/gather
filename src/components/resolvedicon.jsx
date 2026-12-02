@@ -1,8 +1,9 @@
 import Image from "next/image";
 import { useContext } from "react";
-
 import { SettingsContext } from "utils/contexts/settings";
 import { ThemeContext } from "utils/contexts/theme";
+
+import IconImage, { dashboardIconURL } from "./icon-image";
 
 const iconSetURLs = {
   mdi: "https://cdn.jsdelivr.net/npm/@mdi/svg@latest/svg/",
@@ -16,8 +17,8 @@ export default function ResolvedIcon({ icon, width = 32, height = 32, alt = "log
   // direct or relative URLs
   if (icon.startsWith("http") || icon.startsWith("/")) {
     return (
-      <Image
-        src={`${icon}`}
+      <IconImage
+        src={icon}
         unoptimized={icon.startsWith("/api/gather/icons/")}
         width={width}
         height={height}
@@ -97,49 +98,9 @@ export default function ResolvedIcon({ icon, width = 32, height = 32, alt = "log
     );
   }
 
-  // fallback to dashboard-icons
-  if (icon.endsWith(".svg")) {
-    const iconName = icon.replace(".svg", "");
-    return (
-      <Image
-        src={`https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/${iconName}.svg`}
-        width={width}
-        height={height}
-        style={{
-          width,
-          height,
-          objectFit: "contain",
-          maxHeight: "100%",
-          maxWidth: "100%",
-        }}
-        alt={alt}
-      />
-    );
-  }
-
-  if (icon.endsWith(".webp")) {
-    const iconName = icon.replace(".webp", "");
-    return (
-      <Image
-        src={`https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/${iconName}.webp`}
-        width={width}
-        height={height}
-        style={{
-          width,
-          height,
-          objectFit: "contain",
-          maxHeight: "100%",
-          maxWidth: "100%",
-        }}
-        alt={alt}
-      />
-    );
-  }
-
-  const iconName = icon.replace(".png", "");
   return (
-    <Image
-      src={`https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/${iconName}.png`}
+    <IconImage
+      src={dashboardIconURL(icon)}
       width={width}
       height={height}
       style={{
