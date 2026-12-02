@@ -1,5 +1,19 @@
 # Gather release notes
 
+## 1.1.6
+
+- Update Next.js to 16.4.5 for the November security fixes covering image
+  optimization, upstream responses, cookies on Edge runtime routes, and caching.
+- Update the TypeScript ESLint dependency on minimatch to 11.0.10 and GameDig's
+  XML parser to fast-xml-parser 5.12.1.
+- Update Gather and the Kubernetes client to ws 8.23.1 for CVE-2026-140009.
+- Update ESLint's cross-spawn dependency to 7.1.2 for CVE-2026-137199.
+
+Upgrade the dashboard and enabled companions together to 1.1.6 using the
+immutable image set recorded in the release. Existing 1.1.x installations can
+upgrade in place. Preserve configuration, SQLite state, notification
+subscriptions, and keys.
+
 ## 1.1.5
 
 - Verify upstream HTTPS certificates and hostnames in the shared HTTP widget
