@@ -4,10 +4,12 @@ packages:
 # Patch the minimatch transitive dependency (GHSA-q2hr-2g5m-vwhr,
 # GHSA-qhr7-859c-m2p7, GHSA-6j4f-fj2g-mc7p) without changing legacy v1 users.
 overrides:
-  # Bound globparts amplification in TypeScript ESLint's minimatch dependency
-  # (GHSA-g3hv-75wg-m249). Leave legacy minimatch 3 users unchanged.
-  "minimatch@>=7.0.0 <11.0.1": 11.0.1
+  # Patch TypeScript ESLint's minimatch dependency for glob and cache denial of
+  # service (GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75).
+  "minimatch@>=7.0.0 <11.0.10": 11.0.10
   "brace-expansion@>=4.0.0 <5.0.12": 5.0.12
+  # GameDig pins a parser affected by stop-node CPU exhaustion (GHSA-474x-hrwr-fgx4).
+  "gamedig@5.3.3>fast-xml-parser": 5.12.1
   # Patch indexed source-map denial of service (GHSA-68fv-2mgg-jv7q).
   "source-map-js@>=1.0.0 <1.2.2": 1.2.2
   # Patch Vite development-server and bundled launch-editor vulnerabilities.
