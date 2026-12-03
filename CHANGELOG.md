@@ -1,5 +1,17 @@
 # Gather release notes
 
+## 1.1.7
+
+- Retry missing Dashboard Icons against selfh.st on dashboard cards and in
+  settings previews. Keep the original format when available and retry as PNG
+  if an SVG or WebP fallback also fails.
+- Update i18next, next-i18next, react-i18next, JSON-RPC, and PostCSS.
+- Update the pinned Docker login and pnpm setup GitHub Actions.
+
+Upgrade the dashboard and enabled companions together using the immutable
+image set in the release. Existing 1.1.x installations can upgrade in place.
+Preserve configuration, SQLite state, notification subscriptions, and keys.
+
 ## 1.1.6
 
 - Update Next.js to 16.4.5 for the November security fixes covering image

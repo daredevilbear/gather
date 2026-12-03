@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element -- Native images also support local preview uploads and authenticated assets. */
+import IconImage, { dashboardIconURL } from "components/icon-image";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 
 import styles from "./editor.module.css";
@@ -151,8 +151,7 @@ export function iconURL(value) {
   if (value.startsWith("si-")) return `https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/${value.slice(3)}.svg`;
   if (value.startsWith("sh-"))
     return `https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/${value.slice(3).replace(/\.(png|svg|webp)$/, "")}.png`;
-  const extension = value.match(/\.(svg|webp)$/)?.[1] || "png";
-  return `https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/${extension}/${value.replace(/\.(png|svg|webp)$/, "")}.${extension}`;
+  return dashboardIconURL(value);
 }
 export function IconPicker({ value = "", onChange, title = "Icon", localOnly = false }) {
   const preview = useContext(EditorPreviewContext);
@@ -228,7 +227,8 @@ export function IconPicker({ value = "", onChange, title = "Icon", localOnly = f
       <span id={id}>{title}</span>
       <div className={styles.iconChoice}>
         {value ? (
-          <img
+          <IconImage
+            as="img"
             className={/^(mdi|si)-/.test(value) ? styles.symbolIcon : undefined}
             src={iconURL(value)}
             alt="Selected icon"
@@ -291,7 +291,8 @@ export function IconPicker({ value = "", onChange, title = "Icon", localOnly = f
                   closeLibrary();
                 }}
               >
-                <img
+                <IconImage
+                  as="img"
                   className={/^(mdi|si)-/.test(item.value) ? styles.symbolIcon : undefined}
                   src={iconURL(item.value)}
                   alt=""

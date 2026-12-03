@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorPreviewContext, IconPicker, IntegrationPicker, TokenList, matchesIcon } from "./pickers";
@@ -98,6 +98,23 @@ describe("guided settings pickers", () => {
     fireEvent.click(screen.getByRole("button", { name: "Plex" }));
     expect(change).toHaveBeenCalledWith("plex.png");
     expect(fetcher).not.toHaveBeenCalled();
+  });
+  it("uses the fallback in both the selected icon and the library without changing the settings value", () => {
+    const change = vi.fn();
+    render(
+      <EditorPreviewContext.Provider value>
+        <IconPicker value="plex.png" onChange={change} />
+      </EditorPreviewContext.Provider>,
+    );
+    fireEvent.error(screen.getByRole("img", { name: "Selected icon" }));
+    const fallback = "https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/plex.png";
+    expect(screen.getByRole("img", { name: "Selected icon" })).toHaveAttribute("src", fallback);
+    fireEvent.click(screen.getByRole("button", { name: "Choose icon" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search icons" }), { target: { value: "plex" } });
+    const option = within(screen.getByRole("button", { name: "Plex" }));
+    fireEvent.error(option.getByRole("presentation"));
+    expect(option.getByRole("presentation")).toHaveAttribute("src", fallback);
+    expect(change).not.toHaveBeenCalled();
   });
   it("rejects an unsupported upload and keeps an existing icon", async () => {
     const change = vi.fn();
