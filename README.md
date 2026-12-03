@@ -28,16 +28,16 @@ built on the inherited dashboard and widget system.
 - Homepage-compatible integrations plus Gather additions, including vCenter,
   Bitcoin Node, Bitaxe, NerdAxe, Wazuh, and Velociraptor.
 
-## Install 1.1.6
+## Install 1.1.7
 
-Gather 1.1.6 uses three independently deployable images, all built from the same
+Gather 1.1.7 uses three independently deployable images, all built from the same
 source revision for `linux/amd64` and `linux/arm64`:
 
 | Image                                            | Purpose                                            | Release tag |
 | ------------------------------------------------ | -------------------------------------------------- | ----------- |
-| `ghcr.io/daredevilbear/gather`                   | Dashboard                                          | `1.1.6`     |
-| `ghcr.io/daredevilbear/gather-notifications`     | Optional inbox and Web Push companion              | `1.1.6`     |
-| `ghcr.io/daredevilbear/gather-system-controller` | Optional recovery controller with Docker authority | `1.1.6`     |
+| `ghcr.io/daredevilbear/gather`                   | Dashboard                                          | `1.1.7`     |
+| `ghcr.io/daredevilbear/gather-notifications`     | Optional inbox and Web Push companion              | `1.1.7`     |
+| `ghcr.io/daredevilbear/gather-system-controller` | Optional recovery controller with Docker authority | `1.1.7`     |
 
 Follow [INSTALL.md](INSTALL.md) for a complete dashboard example with persistent
 configuration, authentication, and HTTPS proxy requirements. Enable the optional
@@ -51,10 +51,11 @@ They count downloads across tags and architectures, including automated pulls;
 they do not count unique users. Counts can be cached or unavailable, and appear
 only when the packages are publicly readable. No deployment credentials are used.
 
-Gather 1.1.6 patches Next.js, the WebSocket client, GameDig's XML parser, and
-development dependencies. For HTTPS integrations with a private CA, retain
-the trusted CA bundle and certificate-matching hostnames when upgrading.
-See the [1.1.6 release notes](CHANGELOG.md#116).
+Gather 1.1.7 retries missing Dashboard Icons against selfh.st and updates
+localization, JSON-RPC, build tooling, and CI dependencies. For HTTPS
+integrations with a private CA, retain the trusted CA bundle and
+certificate-matching hostnames when upgrading.
+See the [1.1.7 release notes](CHANGELOG.md#117).
 
 Gather 1.1.3 updates Undici to 8.12.2 and Vitest to 4.1.12 to fix the fetch
 and EventSource denial-of-service alerts and development mock-registration and
