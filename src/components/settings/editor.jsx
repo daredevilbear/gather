@@ -1,3 +1,7 @@
+import GatherIcon from "components/gather/icon";
+import GatherMark from "components/gather/mark";
+import IconImage from "components/icon-image";
+import { slugifyAndEncode } from "components/tab";
 import * as yaml from "js-yaml";
 import Head from "next/head";
 import Link from "next/link";
@@ -23,9 +27,6 @@ import Variables from "./variables";
 import Vcenter from "./vcenter";
 import widgetCatalogPolicy from "./widget-catalog-policy.json";
 
-import GatherIcon from "components/gather/icon";
-import GatherMark from "components/gather/mark";
-import { slugifyAndEncode } from "components/tab";
 import { CONNECTION_FILES } from "utils/gather/config-files";
 import { dashboardTabs, renameDashboardTab } from "utils/gather/tabs";
 import themes from "utils/styles/themes";
@@ -216,9 +217,7 @@ function ContentRow({ name, subtitle, icon, kind = "grid", badge, children, open
         {drag && <DragHandle {...drag} />}
         <span className={styles.contentIcon}>
           {icon ? (
-            // Configured icons include local uploads and external URLs; use the same direct loading as the picker.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={iconURL(icon)} alt="" loading="lazy" width="24" height="24" />
+            <IconImage as="img" src={iconURL(icon)} alt="" loading="lazy" width="24" height="24" />
           ) : (
             <GatherIcon name={kind} />
           )}
@@ -629,8 +628,7 @@ function Dashboard({ value, onChange, view, request }) {
           >
             <div>
               {value.favicon ? (
-                // eslint-disable-next-line @next/next/no-img-element -- Preview supports uploaded icons.
-                <img className={styles.mark} src={iconURL(value.favicon)} alt="Dashboard icon" />
+                <IconImage as="img" className={styles.mark} src={iconURL(value.favicon)} alt="Dashboard icon" />
               ) : (
                 <GatherMark className={styles.mark} />
               )}

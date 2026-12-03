@@ -213,6 +213,8 @@ Services may have descriptions,
 
 Services may have an icon attached to them, you can use icons from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) automatically, by passing the name of the icon, with, or without `.png`, `.webp` or `.svg` to specify the desired version.
 
+If a Dashboard Icons image fails to load, Gather tries the same name and format from [selfh.st](https://selfh.st/icons/), followed by the selfh.st PNG if the requested format was SVG or WebP.
+
 You can also specify prefixed icons from:
 
 - [Material Design Icons](https://pictogrammers.com/library/mdi/) with `mdi-XX`
