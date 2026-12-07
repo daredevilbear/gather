@@ -108,6 +108,12 @@ Use `ghcr.io/daredevilbear/gather-system-controller:1.1.7`; review
 a Docker socket. These components require operator configuration and are not
 started by the dashboard example.
 
+The controller requires the gateway container to be running. If the gateway has a
+Docker health check, the controller also requires it to be healthy before it can
+confirm a settings activation or restore. The encrypted quickstart checks both
+upstream services through a loopback-only Caddy listener. For a custom gateway,
+use a Docker health check that exercises its routes to Gather.
+
 ## Upgrades, source builds, and backups
 
 Gather 1.1.7 falls back to selfh.st for missing Dashboard Icons and updates

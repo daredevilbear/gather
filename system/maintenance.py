@@ -7,6 +7,8 @@ import re
 import time
 from pathlib import Path
 
+from diagnostics import Stage, report_failure
+
 TERMINAL = ('complete', 'confirmed', 'rolled_back', 'failed')
 
 def write(file, value):
@@ -117,10 +119,16 @@ class Maintenance:
                 self.cleanup(file, job); write(file, job)
             return True
         if phase == 'awaiting_confirmation':
-            if job.get('confirmed') and self.controller.ready():
+            if now >= job['deadline']:
+                self.rollback(file, job)
+                return True
+            health_overdue = now - job.get('activated', job['started']) > 120_000
+            confirmed = job.get('confirmed')
+            ready = (confirmed or health_overdue) and self.controller.ready()
+            if confirmed and ready:
                 job.update(phase='confirmed', message='Restore confirmed after a fresh sign-in.')
                 self.cleanup(file, job); write(file, job)
-            elif now >= job['deadline'] or (now-job.get('activated',job['started']) > 120000 and not self.controller.ready()):
+            elif health_overdue and not ready:
                 self.rollback(file, job)
             return True
         if phase in ('applying', 'rolling_back', 'backing_up', 'inspecting'):
@@ -138,7 +146,8 @@ class Maintenance:
             self.plan(file)  # Check fixed mounts/image before stopping anything.
             job['running'] = [name for name in self.controller.containers[:2] if self.api('GET', '/containers/'+name+'/json').get('State', {}).get('Running')]
             if len(job['running']) != 2: raise RuntimeError('Both Gather services must be running')
-        except Exception:
+        except Exception as error:
+            report_failure(Stage.MAINTENANCE_PLAN, error)
             job.update(phase='failed',message='Maintenance requires compatible component images, persistent mounts and both services running.')
             self.cleanup(file,job);write(file,job);return True
         job.update(phase={'backup': 'backing_up', 'inspect': 'inspecting', 'restore': 'applying'}[action], started=now)
@@ -155,7 +164,8 @@ class Maintenance:
                 job['deadline'] = job['activated']+600000
             if action == 'backup': self.cleanup(file, job)
             write(file, job)
-        except Exception:
+        except Exception as error:
+            report_failure(Stage(action), error)
             if (file.parent/'restore-started.json').exists(): self.rollback(file, job)
             else:
                 if action != 'inspect': self.start(job)

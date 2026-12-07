@@ -49,6 +49,8 @@ trap 'exit 143' TERM
  dc --profile setup run --rm --no-deps ntfy-initialize
  dc up -d --wait --wait-timeout 240
  dc ps
+ dc exec -T system-controller python -B -c 'import sys; from controller import Controller; sys.exit(0 if Controller("/system-data", *sys.argv[1:]).ready() else 1)' \
+   "$GATHER_PROJECT-dashboard" "$GATHER_PROJECT-notifications" "$GATHER_PROJECT-gateway"
  dc cp gateway:/data/caddy/pki/authorities/local/root.crt "$root/root.crt"
  chmod 644 "$root/root.crt"
  dc cp "$root/root.crt" gather:/tmp/lab-root.crt
