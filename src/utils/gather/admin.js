@@ -4,19 +4,24 @@ import { bootstrapAdmin, sessionAccess } from "./users-store";
 
 import { isAuthEnabled } from "utils/env";
 
-export async function administrator(req) {
-  if (!isAuthEnabled() || process.env.GATHER_EDITOR_ENABLED !== "true") return false;
+export async function administratorCapabilities(req) {
+  if (!isAuthEnabled() || process.env.GATHER_EDITOR_ENABLED !== "true") return null;
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET || process.env.GATHER_AUTH_SECRET });
-  const allowed = (process.env.GATHER_ADMIN_IDS || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (!token?.sub) return false;
+  if (!token?.sub) return null;
   const access = sessionAccess(token);
-  if (!access.enabled) return false;
-  if (allowed.includes(token.sub)) return true;
-  return access.enabled && access.role === "admin";
+  if (!access.enabled) return null;
+  const system = bootstrapAdmin(token.sub);
+  return system || access.role === "admin" ? { system } : null;
 }
+
+export async function administrator(req) {
+  return Boolean(await administratorCapabilities(req));
+}
+
+export async function systemAdministrator(req) {
+  return (await administratorCapabilities(req))?.system === true;
+}
+
 export function validEditorOrigin(req) {
   const configured = process.env.GATHER_EXTERNAL_URL || process.env.NEXTAUTH_URL;
   try {
@@ -24,10 +29,4 @@ export function validEditorOrigin(req) {
   } catch {
     return false;
   }
-}
-
-export async function systemAdministrator(req) {
-  if (!(await administrator(req))) return false;
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET || process.env.GATHER_AUTH_SECRET });
-  return bootstrapAdmin(token?.sub);
 }
