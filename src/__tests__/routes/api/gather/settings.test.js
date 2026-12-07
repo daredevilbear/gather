@@ -1,11 +1,21 @@
+import { getToken } from "next-auth/jwt";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import handler from "pages/api/gather/settings";
-import { administrator, systemAdministrator, validEditorOrigin } from "utils/gather/admin";
+import { validEditorOrigin } from "utils/gather/admin";
+import { CONNECTION_FILES } from "utils/gather/config-files";
 import { createStore } from "utils/gather/config-store";
-import { afterEach, describe, expect, it, vi } from "vitest";
-vi.mock("utils/gather/admin", () => {
-  const admin = vi.fn();
-  return { administrator: admin, systemAdministrator: vi.fn(async () => true), validEditorOrigin: vi.fn() };
-});
+import { sessionAccess } from "utils/gather/users-store";
+
+vi.mock("next-auth/jwt", () => ({ getToken: vi.fn() }));
+vi.mock("utils/gather/admin", async (importOriginal) => ({
+  ...(await importOriginal()),
+  validEditorOrigin: vi.fn(),
+}));
+vi.mock("utils/gather/users-store", async (importOriginal) => ({
+  ...(await importOriginal()),
+  sessionAccess: vi.fn(),
+}));
 vi.mock("utils/config/config", () => ({ CONF_DIR: "/test" }));
 vi.mock("utils/gather/config-store", async (importOriginal) => {
   const original = await importOriginal();
@@ -16,18 +26,48 @@ function response() {
   res.status.mockReturnValue(res);
   return res;
 }
-afterEach(() => vi.clearAllMocks());
+
+function authorize(system = true) {
+  const token = { sub: system ? "bootstrap" : "member" };
+  getToken.mockResolvedValue(token);
+  sessionAccess.mockReturnValue({ role: "admin", enabled: true });
+  return token;
+}
+
+beforeEach(() => {
+  vi.stubEnv("GATHER_AUTH_ENABLED", "true");
+  vi.stubEnv("GATHER_EDITOR_ENABLED", "true");
+  vi.stubEnv("GATHER_ADMIN_IDS", "bootstrap");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetAllMocks();
+});
+
 describe("settings API", () => {
   it("rejects unauthorized readers before accessing config files", async () => {
-    administrator.mockResolvedValue(false);
+    getToken.mockResolvedValue(null);
     const res = response();
     await handler({ method: "GET", query: { file: "settings.yaml" } }, res);
     expect(res.status).toHaveBeenCalledWith(403);
     expect(createStore).not.toHaveBeenCalled();
     expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "private, no-store");
   });
+  it.each([true, false])("checks the session once and lists files allowed by system access %s", async (system) => {
+    const token = authorize(system);
+    const res = response();
+
+    await handler({ method: "GET", query: {} }, res);
+
+    expect(getToken).toHaveBeenCalledTimes(1);
+    expect(sessionAccess).toHaveBeenCalledExactlyOnceWith(token);
+    const [body] = res.json.mock.calls[0];
+    expect(body.capabilities).toEqual({ system });
+    expect(body.files.filter((file) => CONNECTION_FILES.includes(file))).toEqual(system ? CONNECTION_FILES : []);
+  });
   it("rejects cross-origin save attempts even for administrators", async () => {
-    administrator.mockResolvedValue(true);
+    authorize();
     validEditorOrigin.mockReturnValue(false);
     const save = vi.fn();
     createStore.mockReturnValue({ save });
@@ -37,7 +77,7 @@ describe("settings API", () => {
     expect(save).not.toHaveBeenCalled();
   });
   it("saves through the versioned store then revalidates dashboard props", async () => {
-    administrator.mockResolvedValue(true);
+    authorize();
     validEditorOrigin.mockReturnValue(true);
     const save = vi.fn().mockResolvedValue({ revision: "next" });
     createStore.mockReturnValue({ save, backups: vi.fn().mockResolvedValue([]) });
@@ -56,7 +96,7 @@ describe("settings API", () => {
     });
   });
   it("validates source without mutating any files", async () => {
-    administrator.mockResolvedValue(true);
+    authorize();
     validEditorOrigin.mockReturnValue(true);
     const save = vi.fn();
     createStore.mockReturnValue({ save });
@@ -71,8 +111,7 @@ describe("settings API", () => {
 });
 
 it("denies connection reads and writes to ordinary administrators", async () => {
-  administrator.mockResolvedValue(true);
-  systemAdministrator.mockResolvedValue(false);
+  authorize(false);
   const store = { document: vi.fn(), save: vi.fn() };
   createStore.mockReturnValue(store);
   for (const method of ["GET", "POST"]) {
