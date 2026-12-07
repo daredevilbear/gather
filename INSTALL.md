@@ -2,7 +2,9 @@
 
 Use Docker Engine with the Docker Compose plugin on `linux/amd64` or
 `linux/arm64`. Runtime configuration uses `GATHER_*` environment names.
-Existing installations must follow the [configuration migration](README.md#configuration-migration) before upgrading to this build.
+If your installation still uses legacy configuration names or the old SSO
+callback, follow the [configuration migration](#configuration-migration)
+before upgrading.
 
 ## Separate local accounts or OIDC
 
@@ -166,3 +168,57 @@ checkout and set the example's image to `gather:review`. Build optional companio
 with `docker build -t gather-notifications:dev notifications` and
 `docker build -t gather-system-controller:dev system`. Source development uses
 Node.js 22.13 or newer and pnpm 11.19.0; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Configuration migration
+
+If you are upgrading a Homepage-derived private build that still uses legacy
+configuration names or the old SSO callback, migrate the configuration before
+replacing images.
+
+1. Stop the dashboard, notifications and controller. Back up configuration,
+   databases, notification data and encryption keys using the offline procedure
+   in [Operations](https://gather.daredevilbear.dev/gather/operations/).
+2. From the new source checkout, preview the environment-prefix migration with
+   Node.js 22.13 or newer. Use your actual configuration and `.env` paths:
+
+   ```sh
+   node scripts/migrate-config-prefix.cjs --from-prefix HOMEPAGE_ \
+     --config-dir /path/to/config --env-file /path/to/.env
+   ```
+
+   If encrypted variables or system settings exist, add
+   `--app-key-file /path/to/gather-app-key`; for system settings also add
+   `--system-dir /path/to/system-data`. The helper migrates YAML placeholders,
+   `.env` keys, encrypted variables, personal dashboard placeholders and both
+   active and rollback app vault records. It re-encrypts variables with their
+   new names, selects the Gather callback, preserves secret values and access
+   identities, and rejects collisions.
+   Preview changes no files. To apply, repeat with `--apply` and
+   `--backup-dir /path/to/new-private-backup` outside the migrated directories.
+   Keep the backup and original keys. If applying fails, restore every file
+   listed in its `manifest.json`, removing current SQLite `-wal`/`-shm` files
+   and restoring their saved copies if present,
+   before restarting any component. Never run the helper against live writers.
+
+3. Update your Compose environment keys from `HOMEPAGE_*` to `GATHER_*` too;
+   renaming `.env` keys alone does not change keys declared inside Compose.
+   Rename `homepage.*` discovery labels to `gather.*`, and
+   `gethomepage.dev/*` Kubernetes annotations to `gather.daredevilbear.dev/*`.
+   Update external placeholders to `GATHER_VAR_*` / `GATHER_FILE_*`, MCP resource
+   URIs to `gather://config/`, the documentation tool to `gather_docs`, and custom
+   token headers to `x-gather-mcp-token`.
+4. Register `/api/auth/callback/gather-oidc` at the identity provider and set
+   `GATHER_OIDC_PROVIDER_ID=gather-oidc`. Remove any old callback selection.
+   Start a fresh sign-in flow after the upgrade. OIDC subjects remain unchanged.
+   For an existing shared-password account, set
+   `GATHER_PASSWORD_USER_ID=homepage` and retain its existing `GATHER_ADMIN_IDS`
+   value to preserve access and its personal dashboard. New installations use
+   the `gather` identity. This value is operator configuration, not a built-in
+   legacy alias.
+5. Start the upgraded components together, refresh installed apps to update the
+   notification worker, and verify administrator/viewer access, service
+   discovery, variables and notifications. Custom notification senders must use
+   `GATHER_OPEN_NOTIFICATION`; the previous event name is removed.
+
+Help links in the application and MCP now use
+[Gather documentation](https://gather.daredevilbear.dev/).

@@ -10,7 +10,8 @@ user accounts, personal dashboards, and notifications. It is based on
 built on the inherited dashboard and widget system.
 
 **[Documentation](https://gather.daredevilbear.dev/gather/)** ·
-[Install](INSTALL.md) · [Release notes](CHANGELOG.md) ·
+[Architecture](https://gather.daredevilbear.dev/gather/architecture/) ·
+[Install](INSTALL.md) · [Release history](CHANGELOG.md) ·
 [Migrate from Homepage](https://gather.daredevilbear.dev/gather/migration/) ·
 [Troubleshooting](https://gather.daredevilbear.dev/gather/troubleshooting/)
 
@@ -45,64 +46,33 @@ components only after reviewing their separate configuration and permissions.
 Use the immutable image digests recorded in the release notes for repeatable
 installs. `latest` follows `main`; `dev` follows development on `dev`.
 
-Download badges show GitHub's cumulative download count for each public GHCR
-package through the [ghcr-badge service](https://github.com/eliasbenb/ghcr-badge).
-They count downloads across tags and architectures, including automated pulls;
-they do not count unique users. Counts can be cached or unavailable, and appear
-only when the packages are publicly readable. No deployment credentials are used.
+The [encrypted quickstart](https://gather.daredevilbear.dev/gather/setup/) sets up
+the full stack with separate local accounts or OIDC and initializes the first
+administrator. Download badges show cumulative GHCR pulls across tags and
+architectures, including automated pulls.
 
-Gather 1.1.7 retries missing Dashboard Icons against selfh.st and updates
-localization, JSON-RPC, build tooling, and CI dependencies. For HTTPS
-integrations with a private CA, retain the trusted CA bundle and
-certificate-matching hostnames when upgrading.
-See the [1.1.7 release notes](CHANGELOG.md#117).
+## Upgrade
 
-Gather 1.1.3 updates Undici to 8.12.2 and Vitest to 4.1.12 to fix the fetch
-and EventSource denial-of-service alerts and development mock-registration and
-Windows path-traversal alerts. See the [1.1.3 release notes](CHANGELOG.md#113).
+- Record the running image digests and take a consistent backup of configuration,
+  SQLite state, notification data, and matching keys. Upgrade the dashboard and
+  enabled companions together. Existing 1.1.x installations can upgrade in
+  place and keep their persistent state.
+- Check HTTPS integrations against their certificate hostnames. For a private CA,
+  mount the trusted PEM bundle read-only and set `NODE_EXTRA_CA_CERTS` to its path
+  in the app container. TrueNAS v2 requires verified HTTPS.
+- After upgrading, verify a fresh sign-in, dashboard and widget access, and
+  notification delivery.
 
-Gather 1.1.2 patches the source-map-js indexed source-map denial of service and
-Vite development-server vulnerabilities, including its bundled editor launcher.
-See the [1.1.2 release notes](CHANGELOG.md#112).
-
-Gather 1.1.1 updates the dashboard to Node.js 22.23.4 for the October 2026
-security fixes, preserves native image processing on both supported architectures,
-and adds an Appearance toggle for widget refresh status. See the
-[1.1.1 release notes](CHANGELOG.md#111).
-
-Gather 1.1.0 adds notification health and device management, quiet hours and alert
-rules, component version information, widget freshness, complete encrypted
-backup/restore, and separate phone layouts with pinned favorites. See the
-[1.1.0 release notes](CHANGELOG.md#110) and
-[upgrade guidance](INSTALL.md#upgrades-source-builds-and-backups).
-
-It includes the 1.0.4 notification inbox and badge fixes and the Avalon Nano 3s
-widget, together with the earlier security improvements. TrueNAS v2 requires
-trusted HTTPS; private CAs can use `NODE_EXTRA_CA_CERTS`.
-
-Separate local accounts introduced in 1.0.2 remain available when OIDC is absent.
-The encrypted quickstart creates the first administrator; manage users in Users & access and
-change your own password in My preferences. See [installation](INSTALL.md) and
-[release notes](CHANGELOG.md).
+Follow the [upgrade and backup instructions](INSTALL.md#upgrades-source-builds-and-backups)
+for the complete procedure. See [CHANGELOG.md](CHANGELOG.md) for release history
+and immutable image digests.
 
 ## Documentation and support
 
-The [Gather website](https://gather.daredevilbear.dev/) is public and provides the
-current documentation. Compare its release baseline with your deployed image.
-Documentation contributions belong in the separate
-[gather-docs repository](https://github.com/daredevilbear/gather-docs).
-The inherited `docs/` tree is a source snapshot; it is not separately maintained.
-
-| Task                                                      | Guide                                                                                  |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Install and configure authentication                      | [Installation](INSTALL.md) and [Setup](https://gather.daredevilbear.dev/gather/setup/) |
-| Choose images and release channels                        | [Containers](https://gather.daredevilbear.dev/gather/containers/)                      |
-| Edit a shared dashboard                                   | [Settings](https://gather.daredevilbear.dev/gather/settings/)                          |
-| Manage users, personal dashboards, secrets, and migration | [Administration](https://gather.daredevilbear.dev/gather/administration/)              |
-| Configure inbox and push delivery                         | [Notifications](https://gather.daredevilbear.dev/gather/notifications/)                |
-| Configure encrypted connections and recovery              | [System settings](https://gather.daredevilbear.dev/gather/system/)                     |
-| Upgrade, back up, and restore                             | [Operations](https://gather.daredevilbear.dev/gather/operations/)                      |
-| Configure integrations                                    | [Widget reference](https://gather.daredevilbear.dev/widgets/services/)                 |
+The [Gather docs](https://gather.daredevilbear.dev/gather/) cover setup, editing,
+integrations, administration, and recovery. Compare the docs version with your
+installed image. The maintained source is in [gather-docs](https://github.com/daredevilbear/gather-docs).
+The inherited `docs/` tree is an upstream snapshot.
 
 Report bugs and feature requests in [Gather Issues](https://github.com/daredevilbear/gather/issues).
 For confidential reports, see [SECURITY.md](SECURITY.md).
@@ -135,54 +105,6 @@ upstream notices. The initial baseline is Homepage v2.4.0, independent of Gather
 
 ## Configuration migration
 
-Gather 1.0.0 uses Gather names throughout the code and runtime
-configuration. Existing private installations must migrate before upgrading;
-legacy configuration aliases and the old SSO callback are removed.
-
-1. Stop the dashboard, notifications and controller. Back up configuration,
-   databases, notification data and encryption keys using the offline procedure
-   in [Operations](https://gather.daredevilbear.dev/gather/operations/).
-2. From the new source checkout, preview the environment-prefix migration with
-   Node.js 22.13 or newer. Use your actual configuration and `.env` paths:
-
-   ```sh
-   node scripts/migrate-config-prefix.cjs --from-prefix HOMEPAGE_ \
-     --config-dir /path/to/config --env-file /path/to/.env
-   ```
-
-   If encrypted variables or system settings exist, add
-   `--app-key-file /path/to/gather-app-key`; for system settings also add
-   `--system-dir /path/to/system-data`. The helper migrates YAML placeholders,
-   `.env` keys, encrypted variables, personal dashboard placeholders and both
-   active and rollback app vault records. It re-encrypts variables with their
-   new names, selects the Gather callback, preserves secret values and access
-   identities, and rejects collisions.
-   Preview changes no files. To apply, repeat with `--apply` and
-   `--backup-dir /path/to/new-private-backup` outside the migrated directories.
-   Keep the backup and original keys. If applying fails, restore every file
-   listed in its `manifest.json`, removing current SQLite `-wal`/`-shm` files
-   and restoring their saved copies if present,
-   before restarting any component. Never run the helper against live writers.
-
-3. Update your Compose environment keys from `HOMEPAGE_*` to `GATHER_*` too;
-   renaming `.env` keys alone does not change keys declared inside Compose.
-   Rename `homepage.*` discovery labels to `gather.*`, and
-   `gethomepage.dev/*` Kubernetes annotations to `gather.daredevilbear.dev/*`.
-   Update external placeholders to `GATHER_VAR_*` / `GATHER_FILE_*`, MCP resource
-   URIs to `gather://config/`, the documentation tool to `gather_docs`, and custom
-   token headers to `x-gather-mcp-token`.
-4. Register `/api/auth/callback/gather-oidc` at the identity provider and set
-   `GATHER_OIDC_PROVIDER_ID=gather-oidc`. Remove any old callback selection.
-   Start a fresh sign-in flow after the upgrade. OIDC subjects remain unchanged.
-   For an existing shared-password account, set
-   `GATHER_PASSWORD_USER_ID=homepage` and retain its existing `GATHER_ADMIN_IDS`
-   value to preserve access and its personal dashboard. New installations use
-   the `gather` identity. This value is operator configuration, not a built-in
-   legacy alias.
-5. Start the upgraded components together, refresh installed apps to update the
-   notification worker, and verify administrator/viewer access, service
-   discovery, variables and notifications. Custom notification senders must use
-   `GATHER_OPEN_NOTIFICATION`; the previous event name is removed.
-
-Help links in the application and MCP now use
-[Gather documentation](https://gather.daredevilbear.dev/).
+If you still use legacy `HOMEPAGE_*` configuration or an old OIDC callback,
+follow the [configuration migration procedure](INSTALL.md#configuration-migration)
+before upgrading.
