@@ -19,6 +19,7 @@ Use the security-patched Node.js 22.23.4 runtime and pnpm 11.19.0. CI runs:
 ```sh
 pnpm install --frozen-lockfile
 pnpm lint
+pnpm format:check
 python3 scripts/ci/check-release.py
 pnpm exec vitest run --pool forks --maxWorkers=4
 python3 -m unittest discover -s system -p 'test_*.py'
@@ -29,8 +30,9 @@ CI also builds all three images, runs the notification tests in their image, and
 smoke-tests dashboard startup and protected settings access. The ESLint baseline
 records existing import-order violations. When a change fixes a recorded
 violation, run `pnpm exec eslint . --prune-suppressions` and include the updated
-baseline. Run formatting checks for changed files. Widget changes should cover
-loading, errors, response mapping, and representative successful output.
+baseline. Use `pnpm exec prettier --write <files>` to format maintained files.
+Widget changes should cover loading, errors, response mapping, and representative
+successful output.
 
 Describe the change, its reason, and the validation performed in the pull
 request. Disclose substantial AI assistance. Never include local deployment
