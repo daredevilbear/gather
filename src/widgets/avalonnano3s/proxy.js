@@ -18,10 +18,8 @@ export default async function avalonNano3sProxyHandler(req, res) {
     return res.status(200).json(minerTelemetry(summary, stats));
   } catch {
     // Upstream responses and device configuration never reach the browser.
-    return res
-      .status(502)
-      .json({
-        error: "Unable to retrieve Nano 3s telemetry. Check the miner address and TCP API port (default 4028).",
-      });
+    return res.status(502).json({
+      error: "Unable to retrieve Nano 3s telemetry. Check the miner address and TCP API port (default 4028).",
+    });
   }
 }

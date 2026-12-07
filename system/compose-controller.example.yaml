@@ -4,8 +4,8 @@ services:
   system-controller:
     build: .
     restart: unless-stopped
-    user: '1001:1001'
-    group_add: ['${DOCKER_SOCKET_GID}']
+    user: "1001:1001"
+    group_add: ["${DOCKER_SOCKET_GID}"]
     network_mode: none
     read_only: true
     cap_drop: [ALL]

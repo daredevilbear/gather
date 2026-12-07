@@ -14,7 +14,8 @@ export default function LocalPassword({ request = fetch }) {
       <h2>Change password</h2>
       {changed ? (
         <p role="status">
-          Password changed. <Link href="/auth/signin?callbackUrl=%2Faccount">Sign in again</Link> with your new password.
+          Password changed. <Link href="/auth/signin?callbackUrl=%2Faccount">Sign in again</Link> with your new
+          password.
         </p>
       ) : (
         <form

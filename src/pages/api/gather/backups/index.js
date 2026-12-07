@@ -36,13 +36,11 @@ export default async function handler(req, res) {
     );
   } catch (error) {
     if (!res.headersSent)
-      return res
-        .status(error instanceof ConfigError ? error.status : 500)
-        .json({
-          error:
-            error instanceof ConfigError
-              ? error.message
-              : "Backup operation unavailable. Check storage and controller mounts.",
-        });
+      return res.status(error instanceof ConfigError ? error.status : 500).json({
+        error:
+          error instanceof ConfigError
+            ? error.message
+            : "Backup operation unavailable. Check storage and controller mounts.",
+      });
   }
 }

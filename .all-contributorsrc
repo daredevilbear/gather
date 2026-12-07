@@ -1,9 +1,7 @@
 {
   "projectName": "gather",
   "projectOwner": "daredevilbear",
-  "files": [
-    "README.md"
-  ],
+  "files": ["README.md"],
   "imageSize": 100,
   "contributors": []
 }
