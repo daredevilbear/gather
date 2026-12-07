@@ -107,6 +107,16 @@ services:
     configs:
       - source: gateway
         target: /etc/caddy/Caddyfile
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -T 3 -O /dev/null http://127.0.0.1:2016/api/healthcheck &&
+          wget -q -T 3 -O /dev/null http://127.0.0.1:2016/gather-notifications/health
+      interval: 10s
+      timeout: 7s
+      retries: 3
+      start_period: 15s
   ntfy:
     image: binwiederhier/ntfy:v2.28.0@sha256:6ef4b819f722fccdc036af611c4774cfdc2de821ab74fdd48bbf4c9d6f8973da
     restart: unless-stopped
@@ -186,6 +196,13 @@ volumes:
 configs:
   gateway:
     content: |
+      http://:2016 {
+        bind 127.0.0.1
+        reverse_proxy /api/healthcheck gather:3000 {
+          header_up Host localhost:3000
+        }
+        reverse_proxy /gather-notifications/health notifications:8080
+      }
       https://{$$GATHER_DOMAIN} {
         handle /gather-notifications/* {
           reverse_proxy notifications:8080

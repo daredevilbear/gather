@@ -69,6 +69,13 @@ volumes:
 configs:
   gateway:
     content: |
+      http://:2016 {
+        bind 127.0.0.1
+        reverse_proxy /api/healthcheck gather:3000 {
+          header_up Host localhost:3000
+        }
+        reverse_proxy /gather-notifications/health notifications:8080
+      }
       # Local-only adaptation. Both names use Caddy's local CA.
       https://localhost:8443, https://gateway:443 {
         tls internal

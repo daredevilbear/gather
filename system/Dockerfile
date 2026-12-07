@@ -14,7 +14,7 @@ RUN apk upgrade --no-cache \
     && python -m pip uninstall --yes pip \
     && rm -rf /usr/local/lib/python3.13/ensurepip
 WORKDIR /controller
-COPY controller.py database.py maintenance.py ./
+COPY controller.py database.py diagnostics.py maintenance.py ./
 COPY LICENSE NOTICE VERSION /usr/share/gather/
 ENV GATHER_VERSION=$VERSION GATHER_REVISION=$REVISION
 USER 1001:1001

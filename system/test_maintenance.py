@@ -1,8 +1,10 @@
 import json
+import io
 import tempfile
 import time
 import unittest
 import uuid
+from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -26,7 +28,12 @@ class MaintenanceTests(unittest.TestCase):
     def save(self):write(self.file,self.job)
     def read(self):return json.loads(self.file.read_text())
     def test_bad_mount_plan_fails_before_stopping_services(self):
-        self.save();self.maintenance.tick()
+        self.save()
+        self.maintenance.plan = Mock(side_effect=RuntimeError({'config': {'auth': 'synthetic-secret'}}))
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            self.maintenance.tick()
+        self.assertEqual(stdout.getvalue(), 'Gather controller error stage=maintenance_plan category=operation_failed\n')
         self.assertEqual(self.read()['phase'],'failed')
         self.assertFalse(any('/stop' in target for _,target,_ in self.calls))
     def test_snapshot_stops_both_writers_and_restarts_after_helper_success(self):
@@ -49,6 +56,18 @@ class MaintenanceTests(unittest.TestCase):
         self.maintenance.helper=Mock();self.maintenance.tick();self.assertEqual(self.read()['phase'],'rolled_back')
         self.job.update(phase='awaiting_confirmation',started=int(time.time()*1000),deadline=int(time.time()*1000)+600000,confirmed=True);self.save()
         self.maintenance.tick();self.assertEqual(self.read()['phase'],'confirmed')
+
+    def test_unready_gateway_blocks_restore_confirmation(self):
+        now = int(time.time() * 1000)
+        self.job.update(phase='awaiting_confirmation', started=now-130_000, deadline=now+60_000,
+                        confirmed=True, running=['app', 'notification'])
+        self.save()
+        self.controller.ready = Mock(return_value=False)
+        self.maintenance.helper = Mock()
+        self.maintenance.tick()
+        self.controller.ready.assert_called_once_with()
+        self.assertEqual(self.read()['phase'], 'rolled_back')
+
     def test_helper_uses_exact_installed_image_and_fixed_isolated_mounts(self):
         def inspect(method,target,data=None):
             mounts=[{'Type':'bind','Source':'/srv/gather/'+name,'Destination':dest} for name,dest in [
