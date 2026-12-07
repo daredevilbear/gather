@@ -1,0 +1,1042 @@
+{
+  "src/components/account/dashboard-workspace.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/components/account/menu.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/components/account/personal-layout.jsx": {
+    "import/order": {
+      "count": 5
+    }
+  },
+  "src/components/bookmarks/group.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/components/bookmarks/item.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/components/bookmarks/list.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/components/favicon.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/components/gather/header.jsx": {
+    "import/order": {
+      "count": 6
+    }
+  },
+  "src/components/notifications/inbox.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/components/services/group.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/components/services/item.jsx": {
+    "import/order": {
+      "count": 5
+    }
+  },
+  "src/components/services/list.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/components/services/widget.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/components/services/widget/container.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/components/settings/link.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/components/tab.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/components/toggles/color.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/components/toggles/theme.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/components/widgets/glances/glances.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/components/widgets/logo/logo.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/components/widgets/widget.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/components/widgets/widget/container.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/pages/_app.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/pages/account.jsx": {
+    "import/order": {
+      "count": 5
+    }
+  },
+  "src/pages/api/search/searchSuggestion.js": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/pages/dashboard.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/pages/index.jsx": {
+    "import/order": {
+      "count": 7
+    }
+  },
+  "src/pages/notification-health.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/pages/notifications.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/pages/preview/dashboard.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/pages/preview/enhancements.jsx": {
+    "import/order": {
+      "count": 3
+    }
+  },
+  "src/pages/preview/settings.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/pages/preview/vcenter.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/test-utils/render-with-providers.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/utils/proxy/use-widget-api.js": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/adguard/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/apcups/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/arcane/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/argocd/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/atsumeru/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/audiobookshelf/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/authentik/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/autobrr/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/avalonnano3s/component.jsx": {
+    "import/order": {
+      "count": 3
+    }
+  },
+  "src/widgets/azuredevops/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/backrest/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/bazarr/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/beszel/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/bitaxe/component.jsx": {
+    "import/order": {
+      "count": 3
+    }
+  },
+  "src/widgets/bitcoinnode/component.jsx": {
+    "import/order": {
+      "count": 3
+    }
+  },
+  "src/widgets/booklore/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/caddy/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/calendar/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/calibreweb/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/changedetectionio/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/channelsdvrserver/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/checkmk/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/cloudflared/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/coinmarketcap/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/crowdsec/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/customapi/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/deluge/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/develancacheui/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/diskstation/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/dispatcharr/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/docker/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/dockhand/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/downloadstation/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/duplicati/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/emby/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/esphome/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/evcc/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/filebrowser/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/fileflows/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/firefly/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/flood/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/freshrss/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/frigate/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/fritzbox/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/gamedig/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/gatus/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/ghostfolio/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/gitea/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/gitlab/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/glances/components/container.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/glances/metrics/containers.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/glances/metrics/process.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/gluetun/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/gotify/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/grafana/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/hdhomerun/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/headscale/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/healthchecks/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/homeassistant/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/homebox/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/homebridge/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/iframe/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/immich/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/jackett/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/jdownloader/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/jellyfin/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/jellystat/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/karakeep/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/kavita/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/komga/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/komodo/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/kopia/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/kubernetes/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/lidarr/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/linkwarden/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/lubelogger/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/mailcow/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/maintainerr/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/mastodon/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/mealie/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/medusa/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/mikrotik/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/minecraft/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/miniflux/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/moonraker/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/mylar/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/myspeed/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/navidrome/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/nerdaxe/component.jsx": {
+    "import/order": {
+      "count": 3
+    }
+  },
+  "src/widgets/netalertx/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/netdata/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/nextcloud/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/nextdns/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/npm/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/ntfy/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/nzbget/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/octoprint/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/ombi/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/opendtu/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/openmediavault/methods/downloader_get_downloadlist.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/openmediavault/methods/services_get_status.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/openmediavault/methods/smart_get_list.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/openwrt/methods/interface.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/openwrt/methods/system.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/opnsense/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/overseerr/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/pangolin/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/paperlessngx/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/peanut/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/pfsense/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/photoprism/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/pihole/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/plantit/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/plex/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/portainer/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/prometheus/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/prometheusmetric/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/prowlarr/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/proxmox/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/proxmoxbackupserver/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/proxmoxvm/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/pterodactyl/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/pulse/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/pyload/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/qbittorrent/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/qnap/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/radarr/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/readarr/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/romm/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/rutorrent/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/sabnzbd/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/scrutiny/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/seerr/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/slskd/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/sonarr/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/sparkyfitness/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/speedtest/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/spoolman/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/sportarr/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/stash/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/stocks/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/strelaysrv/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/suwayomi/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/swagdashboard/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/syncthing/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/tailscale/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/tandoor/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/tautulli/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/tdarr/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/technitium/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/tracearr/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/traefik/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/transmission/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/trilium/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/truenas/component.jsx": {
+    "import/order": {
+      "count": 4
+    }
+  },
+  "src/widgets/tubearchivist/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/unifi/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/unifi_drive/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/unmanic/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/unraid/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/uptimekuma/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/uptimerobot/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/urbackup/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/velociraptor/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/vikunja/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/wallos/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/watchtower/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/wazuh/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/wgeasy/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/whatsupdocker/component.jsx": {
+    "import/order": {
+      "count": 1
+    }
+  },
+  "src/widgets/xteve/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/yourspotify/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  },
+  "src/widgets/zabbix/component.jsx": {
+    "import/order": {
+      "count": 2
+    }
+  }
+}

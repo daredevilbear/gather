@@ -40,6 +40,8 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
+      - name: Run ESLint
+        run: pnpm lint
       - name: Verify release versions and license notices
         run: |
           python3 scripts/ci/check-release.py
