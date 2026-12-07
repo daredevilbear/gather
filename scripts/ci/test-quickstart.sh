@@ -23,12 +23,13 @@ services:
     ports: !reset []
 YAML
 dc() { docker compose --project-directory "$root" -f "$root/compose.yaml" -f "$root/test.yaml" "$@"; }
+exec 3>&2
 cleanup() {
  error_code=$?
  dc down >/dev/null 2>&1 || true
  docker image rm "$notifications_image" "$controller_image" >/dev/null 2>&1 || true
  if [ "$error_code" -ne 0 ]; then
-  printf 'Quickstart failed during %s. Private test log at %s\n' "$stage" "$log" >&2
+  printf 'Quickstart failed during %s. Private test log at %s\n' "$stage" "$log" >&3
  fi
 }
 stage='image build'
