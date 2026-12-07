@@ -48,6 +48,18 @@ jobs:
         run: |
           python3 scripts/ci/check-release.py
           python3 -m unittest discover -s scripts/ci -p 'test_*.py'
+      - name: Install Ruff
+        run: |
+          python3 -m venv "$RUNNER_TEMP/gather-ruff"
+          # Pin the published wheel for this Linux x86-64 runner.
+          printf '%s\n' 'ruff==0.17.6 --hash=sha256:aa3b08254a732acba246891089a152c47c5733dc36b8ecb76ce8602f8326e5e4' |
+            "$RUNNER_TEMP/gather-ruff/bin/python" -m pip install --disable-pip-version-check \
+              --require-hashes --only-binary=:all: --no-deps -r /dev/stdin
+          echo "$RUNNER_TEMP/gather-ruff/bin" >> "$GITHUB_PATH"
+      - name: Check Python lint with Ruff
+        run: ruff check --output-format=github .
+      - name: Check Python formatting with Ruff
+        run: ruff format --check .
       - name: Run complete application suite
         run: pnpm exec vitest run --pool forks --maxWorkers=4
       - name: Test recovery transactions and push worker

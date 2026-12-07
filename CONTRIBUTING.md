@@ -34,6 +34,9 @@ baseline. Use `pnpm exec prettier --write <files>` to format maintained files.
 Widget changes should cover loading, errors, response mapping, and representative
 successful output.
 
+For Python changes, use Ruff 0.17.6 and run `ruff check .` and
+`ruff format --check .`. Apply formatting with `ruff format <files>`.
+
 Describe the change, its reason, and the validation performed in the pull
 request. Disclose substantial AI assistance. Never include local deployment
 configuration, credentials, generated build output, or backup files.
