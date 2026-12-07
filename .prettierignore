@@ -1,0 +1,7 @@
+# Archived upstream documentation and generated dependency metadata.
+/docs/
+/pnpm-lock.yaml
+
+# Crowdin syncs translated locales. Keep the English source in scope.
+/public/locales/*
+!/public/locales/en/

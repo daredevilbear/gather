@@ -1,28 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { state, DockerCtor, getDockerArguments, containersFromConfig, hasGatherLabels, getSettings } = vi.hoisted(
-  () => {
-    const state = {
-      docker: null,
-      containers: [],
-      statsById: {},
-      dockerArgs: { conn: { socketPath: "/var/run/docker.sock" }, swarm: false },
-    };
+const { state, DockerCtor, getDockerArguments, containersFromConfig, hasGatherLabels, getSettings } = vi.hoisted(() => {
+  const state = {
+    docker: null,
+    containers: [],
+    statsById: {},
+    dockerArgs: { conn: { socketPath: "/var/run/docker.sock" }, swarm: false },
+  };
 
-    function DockerCtor() {
-      return state.docker;
-    }
+  function DockerCtor() {
+    return state.docker;
+  }
 
-    return {
-      state,
-      DockerCtor,
-      getDockerArguments: vi.fn(() => state.dockerArgs),
-      containersFromConfig: vi.fn(async () => new Set()),
-      hasGatherLabels: vi.fn(() => false),
-      getSettings: vi.fn(() => ({ instanceName: undefined })),
-    };
-  },
-);
+  return {
+    state,
+    DockerCtor,
+    getDockerArguments: vi.fn(() => state.dockerArgs),
+    containersFromConfig: vi.fn(async () => new Set()),
+    hasGatherLabels: vi.fn(() => false),
+    getSettings: vi.fn(() => ({ instanceName: undefined })),
+  };
+});
 
 vi.mock("dockerode", () => ({ default: DockerCtor }));
 vi.mock("utils/config/docker", () => ({ default: getDockerArguments }));

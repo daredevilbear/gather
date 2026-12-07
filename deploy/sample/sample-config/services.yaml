@@ -26,15 +26,15 @@
             - field: watts
               label: Power
               format: number
-              suffix: ' W'
+              suffix: " W"
             - field: temperature
               label: Temperature
               format: float
-              suffix: ' °C'
+              suffix: " °C"
             - field: energyKwh
               label: Today
               format: float
-              suffix: ' kWh'
+              suffix: " kWh"
     - Service health:
         href: https://localhost:8443/mock/status
         description: Fictional health summary · Custom API
@@ -202,7 +202,7 @@
           name: Demo status
           src: https://localhost:8443/mock/status
           classes: h-60
-          allowScrolling: 'yes'
+          allowScrolling: "yes"
           referrerPolicy: same-origin
 - Widget laboratory:
     - Backup detail list:
@@ -233,7 +233,7 @@
                 label: Power
                 format: float
                 scale: 0.001
-                suffix: ' kW'
+                suffix: " kW"
           - type: customapi
             url: http://mock-services:8090/mock/api/photos
             mappings:

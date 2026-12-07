@@ -2,8 +2,9 @@ import { expect, it } from "vitest";
 import { dashboardTabs, renameDashboardTab } from "./tabs";
 
 it("preserves legacy tabs and includes explicitly ordered empty tabs", () => {
-  expect(dashboardTabs({ gather: { tabs: ["Media", "Empty"] }, layout: { A: { tab: "Home" }, B: { tab: "Media" } } }))
-    .toEqual(["Media", "Empty", "Home"]);
+  expect(
+    dashboardTabs({ gather: { tabs: ["Media", "Empty"] }, layout: { A: { tab: "Home" }, B: { tab: "Media" } } }),
+  ).toEqual(["Media", "Empty", "Home"]);
 });
 it("renames every assigned group without losing layout options", () => {
   const settings = { layout: { A: { tab: "Home", columns: 3 }, B: { tab: "Media" } } };
