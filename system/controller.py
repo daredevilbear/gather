@@ -5,18 +5,18 @@ Run with fixed, operator-owned arguments. Input files never select commands/path
 
 import argparse
 import base64
-import os
-import json
 import http.client
-import socket
+import json
+import os
 import re
+import socket
 import time
 import uuid
 from pathlib import Path
-from maintenance import Maintenance
-from database import Transaction, get, put, event
-from diagnostics import Stage, report_failure
 
+from database import Transaction, event, get, put
+from diagnostics import Stage, report_failure
+from maintenance import Maintenance
 
 DOMAINS = ("app", "notification")
 HEALTH_GRACE_MS = 120_000

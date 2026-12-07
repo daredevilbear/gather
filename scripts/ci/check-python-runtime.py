@@ -1,10 +1,9 @@
 """Reject installer payloads in the final, unprivileged Python runtime image."""
 
 import importlib.util
-from pathlib import Path
 import shutil
 import sysconfig
-
+from pathlib import Path
 
 for module in ("pip", "ensurepip", "setuptools", "pkg_resources"):
     assert importlib.util.find_spec(module) is None, (

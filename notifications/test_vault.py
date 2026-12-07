@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from vault_loader import load
 

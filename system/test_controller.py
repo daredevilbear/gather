@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from controller import Controller, DockerOperationError
-from database import initialize, Transaction, put
+from database import Transaction, initialize, put
 
 
 def envelope(body):
@@ -91,7 +91,8 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.record("notification")["body"], "old-notification")
 
     def test_killed_writer_recovers_all_databases(self):
-        import subprocess, sys
+        import subprocess
+        import sys
 
         program = """from database import Transaction,put
 import os,sys

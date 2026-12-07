@@ -1,8 +1,8 @@
 """Validated, account-scoped delivery rules. Inbox retention is independent of delivery."""
 
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-import re
 
 DEFAULT_RULES = {
     "quietEnabled": False,

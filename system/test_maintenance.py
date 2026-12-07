@@ -1,5 +1,5 @@
-import json
 import io
+import json
 import tempfile
 import time
 import unittest
@@ -8,6 +8,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
+
 from maintenance import Maintenance, load, write
 
 

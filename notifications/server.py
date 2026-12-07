@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-from alert_rules import DEFAULT_RULES, validate_rules, allowed, critical
+from alert_rules import allowed, critical, validate_rules
 from vault_loader import load as load_vault
 
 load_vault()
@@ -95,8 +95,8 @@ def connect():
 
 def initialize():
     global public_key
-    from cryptography.hazmat.primitives.asymmetric import ec
     from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
 
     DATA.mkdir(exist_ok=True)
     if not KEY.exists():

@@ -3,12 +3,12 @@ import importlib.util
 import io
 import json
 import os
-from pathlib import Path
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 os.environ.setdefault("GATHER_ORIGIN", "https://dashboard.example.test")
 os.environ.setdefault("NTFY_TOPICS", "apps")
@@ -64,8 +64,8 @@ class SubscriptionValidationTests(unittest.TestCase):
 )
 class PushTests(unittest.TestCase):
     def setUp(self):
-        from cryptography.hazmat.primitives.asymmetric import ec
         from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
 
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -702,9 +702,6 @@ class PushTests(unittest.TestCase):
             captured.append(kwargs["data"])
             return SimpleNamespace(status_code=201, headers={}, text="", content=b"")
 
-        response = io.BytesIO(
-            "".join(json.dumps(item) + "\n" for item in history).encode()
-        )
         with (
             patch.dict(os.environ, {"NTFY_AUTH": "Bearer test"}),
             patch.object(

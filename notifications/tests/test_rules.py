@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
 import unittest
-from alert_rules import validate_rules, allowed, critical
+from datetime import datetime, timezone
+
+from alert_rules import allowed, critical, validate_rules
 
 
 def stamp(value):

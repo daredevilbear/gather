@@ -2,9 +2,9 @@
 
 import json
 import os
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 version = (root / "VERSION").read_text().strip()
