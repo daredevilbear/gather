@@ -2,6 +2,7 @@
 !Dockerfile
 !controller.py
 !database.py
+!diagnostics.py
 !LICENSE
 !NOTICE
 !VERSION
