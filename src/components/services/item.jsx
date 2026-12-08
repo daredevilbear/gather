@@ -1,5 +1,10 @@
 import classNames from "classnames";
+import ResolvedIcon from "components/resolvedicon";
 import { useContext, useId, useState } from "react";
+import { SettingsContext } from "utils/contexts/settings";
+import Docker from "widgets/docker/component";
+import Kubernetes from "widgets/kubernetes/component";
+import ProxmoxVM from "widgets/proxmoxvm/component";
 
 import KubernetesStatus from "./kubernetes-status";
 import Ping from "./ping";
@@ -8,12 +13,6 @@ import SiteMonitor from "./site-monitor";
 import Status from "./status";
 import { VcenterDetails, VcenterStatus } from "./vcenter";
 import Widget from "./widget";
-
-import ResolvedIcon from "components/resolvedicon";
-import { SettingsContext } from "utils/contexts/settings";
-import Docker from "widgets/docker/component";
-import Kubernetes from "widgets/kubernetes/component";
-import ProxmoxVM from "widgets/proxmoxvm/component";
 
 export default function Item({ service, groupName, useEqualHeights }) {
   const hasLink = service.href && service.href !== "#";

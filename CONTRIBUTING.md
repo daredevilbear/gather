@@ -27,10 +27,9 @@ node notifications/test-worker.cjs
 ```
 
 CI also builds all three images, runs the notification tests in their image, and
-smoke-tests dashboard startup and protected settings access. The ESLint baseline
-records existing import-order violations. When a change fixes a recorded
-violation, run `pnpm exec eslint . --prune-suppressions` and include the updated
-baseline. Use `pnpm exec prettier --write <files>` to format maintained files.
+smoke-tests dashboard startup and protected settings access. Use
+`pnpm exec eslint --fix <files>` to fix import-order findings, then
+`pnpm exec prettier --write <files>` to format maintained files.
 Widget changes should cover loading, errors, response mapping, and representative
 successful output.
 

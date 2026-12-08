@@ -1,10 +1,10 @@
+import PushControls from "components/notifications/push";
 import { useSession } from "next-auth/react";
 import Head from "next/head";
 import Link from "next/link";
 import { useState } from "react";
 import useSWR from "swr";
 
-import PushControls from "components/notifications/push";
 import styles from "components/settings/editor.module.css";
 
 export async function notificationRequest(path, body) {

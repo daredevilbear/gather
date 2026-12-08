@@ -1,7 +1,6 @@
+import GatherIcon from "components/gather/icon";
 import Link from "next/link";
 import useSWR from "swr";
-
-import GatherIcon from "components/gather/icon";
 export default function SettingsLink({ className = "flex min-h-11 items-center gap-2" }) {
   const { data } = useSWR(
     "/api/gather/settings",

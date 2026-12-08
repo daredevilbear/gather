@@ -1,7 +1,7 @@
+import DashboardWorkspace from "components/account/dashboard-workspace";
 import * as yaml from "js-yaml";
 import { useState } from "react";
 
-import DashboardWorkspace from "components/account/dashboard-workspace";
 import { createPreviewStore } from "components/settings/preview-store";
 import styles from "components/settings/preview.module.css";
 export function getServerSideProps() {
