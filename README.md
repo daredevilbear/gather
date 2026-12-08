@@ -29,16 +29,16 @@ built on the inherited dashboard and widget system.
 - Homepage-compatible integrations plus Gather additions, including vCenter,
   Bitcoin Node, Bitaxe, NerdAxe, Wazuh, and Velociraptor.
 
-## Install 1.1.7
+## Install 1.1.8
 
-Gather 1.1.7 uses three independently deployable images, all built from the same
+Gather 1.1.8 uses three independently deployable images, all built from the same
 source revision for `linux/amd64` and `linux/arm64`:
 
 | Image                                            | Purpose                                            | Release tag |
 | ------------------------------------------------ | -------------------------------------------------- | ----------- |
-| `ghcr.io/daredevilbear/gather`                   | Dashboard                                          | `1.1.7`     |
-| `ghcr.io/daredevilbear/gather-notifications`     | Optional inbox and Web Push companion              | `1.1.7`     |
-| `ghcr.io/daredevilbear/gather-system-controller` | Optional recovery controller with Docker authority | `1.1.7`     |
+| `ghcr.io/daredevilbear/gather`                   | Dashboard                                          | `1.1.8`     |
+| `ghcr.io/daredevilbear/gather-notifications`     | Optional inbox and Web Push companion              | `1.1.8`     |
+| `ghcr.io/daredevilbear/gather-system-controller` | Optional recovery controller with Docker authority | `1.1.8`     |
 
 Follow [INSTALL.md](INSTALL.md) for a complete dashboard example with persistent
 configuration, authentication, and HTTPS proxy requirements. Enable the optional

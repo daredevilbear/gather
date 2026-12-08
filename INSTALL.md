@@ -1,4 +1,4 @@
-# Install Gather 1.1.7
+# Install Gather 1.1.8
 
 Use Docker Engine with the Docker Compose plugin on `linux/amd64` or
 `linux/arm64`. Runtime configuration uses `GATHER_*` environment names.
@@ -27,8 +27,8 @@ installation. See [System settings](https://gather.daredevilbear.dev/gather/syst
 
 ## Dashboard with shared-password authentication
 
-Use the `v1.1.7` source checkout with the `1.1.7` images, or pin the immutable
-digests recorded in the release notes. The example selects `1.1.7` by default.
+Use the `v1.1.8` source checkout with the `1.1.8` images, or pin the immutable
+digests recorded in the release notes. The example selects `1.1.8` by default.
 From the repository root:
 
 ```sh
@@ -90,7 +90,7 @@ before adopting the instance. See [Setup](https://gather.daredevilbear.dev/gathe
 ## Optional components
 
 The dashboard runs without either companion. To enable the inbox and Web Push,
-use `ghcr.io/daredevilbear/gather-notifications:1.1.7` and follow
+use `ghcr.io/daredevilbear/gather-notifications:1.1.8` and follow
 [Notifications](https://gather.daredevilbear.dev/gather/notifications/) for ntfy,
 authenticated same-origin `/gather-notifications/` routing, session lookup,
 origin validation, and a writable `/data` volume for its unprivileged UID 1001.
@@ -105,7 +105,7 @@ key at `/run/secrets/gather-app-key` and follow
 For encrypted system settings and supervised authentication rollback, follow
 [System settings](https://gather.daredevilbear.dev/gather/system/), including
 separate keys, `/system-data` persistence, and the optional controller's authority.
-Use `ghcr.io/daredevilbear/gather-system-controller:1.1.7`; review
+Use `ghcr.io/daredevilbear/gather-system-controller:1.1.8`; review
 [the controller example](system/compose-controller.example.yaml) before mounting
 a Docker socket. These components require operator configuration and are not
 started by the dashboard example.
@@ -118,31 +118,19 @@ use a Docker health check that exercises its routes to Gather.
 
 ## Upgrades, source builds, and backups
 
-Gather 1.1.7 falls back to selfh.st for missing Dashboard Icons and updates
-the localization libraries, JSON-RPC, PostCSS, and CI actions. It retains the
-security fixes from 1.1.6. The shared widget HTTP proxy verifies
-upstream HTTPS certificates and hostnames. Before upgrading, validate each
-HTTPS integration with its configured hostname and CA bundle. Use an IP address from the certificate's
-subject alternative names, or a matching DNS name that resolves to the intended
-private destination.
-Upgrade all three images to 1.1.7 using the immutable image set recorded in the
-release. Existing 1.1.x state needs no migration or first-use initialization;
-preserve configuration, SQLite databases, notification subscriptions and keys.
-See the [1.1.7 release notes](CHANGELOG.md#117).
+Gather 1.1.8 improves controller recovery and moves request authentication to
+Next.js Proxy. Upgrade the dashboard and enabled companions together using the
+immutable image set in the release. Existing 1.1.x installations can upgrade in
+place. Preserve configuration, SQLite databases, notification subscriptions,
+and keys. See the [1.1.8 release notes](CHANGELOG.md#118).
 
-Gather 1.1.7 includes the [six feature enhancements from 1.1.0](CHANGELOG.md#110), including
-complete encrypted backup/restore and account-specific notification and phone
-controls. It retains the [1.0.4 notification fixes](CHANGELOG.md#104) and
-[1.0.3 security fixes and compatibility notes](CHANGELOG.md#103).
-Upgrade the app and enabled companions together; existing encrypted state and
-local/OIDC accounts do not need reinitialization. TrueNAS v2 now requires HTTPS
-and verified TLS. Use a certificate matching its configured hostname; for a
-private CA, mount the PEM CA file read-only and set `NODE_EXTRA_CA_CERTS` to its
-container path before starting the app. All integrations using the shared HTTP
-widget proxy also verify HTTPS certificates and hostnames. Private CAs use the
-same `NODE_EXTRA_CA_CERTS` configuration; keep the upstream URL's hostname in the
-certificate's subject alternative names. Do not disable certificate verification.
-Review configured shared passwords against the limits above.
+TrueNAS v2 requires verified HTTPS. All integrations using the shared HTTP
+widget proxy also verify upstream certificates and hostnames. Before upgrading,
+check each configured HTTPS integration against the subject alternative names
+on its certificate. Use a matching DNS name or an IP address listed on the
+certificate that reaches the intended service. For a private CA, mount the PEM
+bundle read-only and set `NODE_EXTRA_CA_CERTS` to its container path before
+starting the app. Review configured shared passwords against the limits above.
 
 Pin the three image digests listed in the release notes for repeatability. The
 `latest` channel follows released `main`; `dev` follows development. A version tag
