@@ -47,7 +47,8 @@ The [contribution guide](https://gather.daredevilbear.dev/contributing/) and
 live on the documentation site. Website changes belong in
 [gather-docs](https://github.com/daredevilbear/gather-docs), targeting its `main`
 branch. Keep this repository's README, install, security, and release instructions
-consistent with the application. The inherited `docs/` tree is a source snapshot.
+consistent with the application. See the [README](README.md#documentation-and-support)
+for the archived Homepage snapshot.
 
 ## License
 
