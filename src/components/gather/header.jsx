@@ -1,16 +1,16 @@
 import classNames from "classnames";
+import AccountMenu from "components/account/menu";
+import Inbox from "components/notifications/inbox";
+import Tab, { slugifyAndEncode } from "components/tab";
 import Link from "next/link";
 import { useContext, useState } from "react";
+import { TabContext } from "utils/contexts/tab";
 
 import styles from "./header.module.css";
 import GatherIcon from "./icon";
 import GatherMark from "./mark";
 
-import AccountMenu from "components/account/menu";
 import usePreferences from "components/account/preferences";
-import Inbox from "components/notifications/inbox";
-import Tab, { slugifyAndEncode } from "components/tab";
-import { TabContext } from "utils/contexts/tab";
 
 export default function GatherHeader({ settings = {}, tabs = [], onSearch, informationWidgets }) {
   const [unreadCount, setUnreadCount] = useState(0);

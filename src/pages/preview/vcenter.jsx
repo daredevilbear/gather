@@ -1,7 +1,6 @@
+import Item from "components/services/item";
 import { useState } from "react";
 import { SWRConfig } from "swr";
-
-import Item from "components/services/item";
 import { SettingsContext } from "utils/contexts/settings";
 
 export function getServerSideProps() {

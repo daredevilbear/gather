@@ -1,10 +1,10 @@
+import SettingsEditor from "components/settings/editor";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import useSWR from "swr";
 
 import workspaceStyles from "./dashboard-workspace.module.css";
 
-import SettingsEditor from "components/settings/editor";
 import styles from "components/settings/editor.module.css";
 
 export async function workspaceRequest(body, file) {

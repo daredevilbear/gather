@@ -1,10 +1,10 @@
+import DashboardWorkspace from "components/account/dashboard-workspace";
 import { useSession } from "next-auth/react";
 import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import useSWR from "swr";
 
-import DashboardWorkspace from "components/account/dashboard-workspace";
 import styles from "components/settings/editor.module.css";
 
 async function dashboardRequest(body) {

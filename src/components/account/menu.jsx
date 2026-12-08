@@ -1,12 +1,11 @@
+import GatherIcon from "components/gather/icon";
+import SettingsLink from "components/settings/link";
 import { signOut, useSession } from "next-auth/react";
 import { useTranslation } from "next-i18next/pages";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 import styles from "./menu.module.css";
-
-import GatherIcon from "components/gather/icon";
-import SettingsLink from "components/settings/link";
 
 export function accountSettingsUrl(value) {
   if (typeof value !== "string") return null;

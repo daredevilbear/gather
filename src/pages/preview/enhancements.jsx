@@ -1,3 +1,5 @@
+import { MobileEditor } from "components/account/mobile-layout";
+import Freshness, { useFreshnessReporter } from "components/services/freshness";
 import { SessionProvider } from "next-auth/react";
 import { useState } from "react";
 import { SWRConfig } from "swr";
@@ -5,8 +7,6 @@ import { SWRConfig } from "swr";
 import Backups from "../backups";
 import NotificationHealth from "../notification-health";
 
-import { MobileEditor } from "components/account/mobile-layout";
-import Freshness, { useFreshnessReporter } from "components/services/freshness";
 import styles from "components/settings/editor.module.css";
 export function getServerSideProps() {
   return process.env.NODE_ENV === "development" ? { props: {} } : { notFound: true };

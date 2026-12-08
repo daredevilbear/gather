@@ -1,3 +1,4 @@
+import GatherIcon from "components/gather/icon";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -6,8 +7,6 @@ import useSWR from "swr";
 import styles from "./inbox.module.css";
 import Message from "./message";
 import PushControls from "./push";
-
-import GatherIcon from "components/gather/icon";
 
 const validId = (value) => typeof value === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(value);
 export default function Inbox({

@@ -1,7 +1,7 @@
-import { useTranslation } from "next-i18next/pages";
-
 import ErrorBoundary from "components/errorboundry";
 import Freshness from "components/services/freshness";
+import { useTranslation } from "next-i18next/pages";
+
 import components from "widgets/components";
 
 export default function Widget({ widget, service }) {
