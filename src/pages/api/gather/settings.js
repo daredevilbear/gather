@@ -1,15 +1,15 @@
 import { CONF_DIR } from "utils/config/config";
-import { administrator, systemAdministrator, validEditorOrigin } from "utils/gather/admin";
+import { administratorCapabilities, validEditorOrigin } from "utils/gather/admin";
 import { CONNECTION_FILES } from "utils/gather/config-files";
 import { ConfigError, createStore, FILES, validate } from "utils/gather/config-store";
 
 export const config = { api: { bodyParser: { sizeLimit: "600kb" } } };
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
-  if (!(await administrator(req)))
+  const capabilities = await administratorCapabilities(req);
+  if (!capabilities)
     return res.status(403).json({ error: "Dashboard settings require an explicitly authorized administrator." });
   const store = createStore(CONF_DIR);
-  const capabilities = { system: await systemAdministrator(req) };
   try {
     const requestedFile = req.method === "GET" ? req.query?.file : req.body?.file;
     if (CONNECTION_FILES.includes(requestedFile) && !capabilities.system)

@@ -1,9 +1,10 @@
 """Fail CI when the three images or a release tag disagree on source version."""
+
 import json
 import os
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 version = (root / "VERSION").read_text().strip()
@@ -16,9 +17,13 @@ if package["name"] != "gather" or package["version"] != version:
 for context in (root, root / "notifications", root / "system"):
     if (context / "VERSION").read_text().strip() != version:
         errors.append(f"{context.name}/VERSION differs from {version}")
-    defaults = re.findall(r"^ARG VERSION=(.+)$", (context / "Dockerfile").read_text(), re.M)
+    defaults = re.findall(
+        r"^ARG VERSION=(.+)$", (context / "Dockerfile").read_text(), re.M
+    )
     if not defaults or any(default != version for default in defaults):
-        errors.append(f"{context.name}/Dockerfile version defaults differ from {version}")
+        errors.append(
+            f"{context.name}/Dockerfile version defaults differ from {version}"
+        )
     for name in ("LICENSE", "NOTICE"):
         if (context / name).read_bytes() != (root / name).read_bytes():
             errors.append(f"{context.name}/{name} differs from the root notice")

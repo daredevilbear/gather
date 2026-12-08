@@ -21,7 +21,7 @@ function publishedVMs(groups, instance, field = "vcenterVM") {
     ...publishedVMs(group.groups || [], instance, field),
   ]);
 }
-// Dashboard authentication and disabled-account checks are enforced by middleware.
+// Next.js Proxy enforces dashboard authentication and disabled-account checks.
 // Only explicitly published VM/host references (or aggregate summaries) are exposed.
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");

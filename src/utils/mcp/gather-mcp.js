@@ -310,8 +310,7 @@ function toolDefinitions() {
     },
     {
       name: "read_config_file",
-      description:
-        "Read one supported Gather config file from GATHER_CONFIG_DIR. Missing files return empty content.",
+      description: "Read one supported Gather config file from GATHER_CONFIG_DIR. Missing files return empty content.",
       inputSchema: {
         type: "object",
         properties: {

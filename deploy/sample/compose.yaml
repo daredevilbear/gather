@@ -1,10 +1,10 @@
 # Encrypted single-file installation. Requires an image with the versioned initializer.
-# Gather 1.1.7. Pin the compatible immutable image set from the release evidence.
+# Gather 1.1.8. Pin the compatible immutable image set from the release evidence.
 # GATHER_IMAGE, GATHER_NOTIFICATIONS_IMAGE and GATHER_CONTROLLER_IMAGE accept digests.
 name: ${GATHER_PROJECT:-gather-encrypted}
 services:
   gather:
-    image: ${GATHER_IMAGE:-ghcr.io/daredevilbear/gather:1.1.7}
+    image: ${GATHER_IMAGE:-ghcr.io/daredevilbear/gather:1.1.8}
     container_name: ${GATHER_PROJECT:-gather-encrypted}-dashboard
     restart: unless-stopped
     user: 1001:1001
@@ -23,7 +23,7 @@ services:
       - ./keys/app.key:/run/secrets/gather-app-key:ro
       - ./keys/notification.key:/run/secrets/gather-notification-key:ro
   notifications:
-    image: ${GATHER_NOTIFICATIONS_IMAGE:-ghcr.io/daredevilbear/gather-notifications:1.1.7}
+    image: ${GATHER_NOTIFICATIONS_IMAGE:-ghcr.io/daredevilbear/gather-notifications:1.1.8}
     container_name: ${GATHER_PROJECT:-gather-encrypted}-notifications
     restart: unless-stopped
     user: 1001:1001
@@ -56,7 +56,7 @@ services:
       retries: 12
       start_period: 30s
   system-controller:
-    image: ${GATHER_CONTROLLER_IMAGE:-ghcr.io/daredevilbear/gather-system-controller:1.1.7}
+    image: ${GATHER_CONTROLLER_IMAGE:-ghcr.io/daredevilbear/gather-system-controller:1.1.8}
     container_name: ${GATHER_PROJECT:-gather-encrypted}-controller
     restart: unless-stopped
     user: 1001:1001
@@ -107,6 +107,16 @@ services:
     configs:
       - source: gateway
         target: /etc/caddy/Caddyfile
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -T 3 -O /dev/null http://127.0.0.1:2016/api/healthcheck &&
+          wget -q -T 3 -O /dev/null http://127.0.0.1:2016/gather-notifications/health
+      interval: 10s
+      timeout: 7s
+      retries: 3
+      start_period: 15s
   ntfy:
     image: binwiederhier/ntfy:v2.28.0@sha256:6ef4b819f722fccdc036af611c4774cfdc2de821ab74fdd48bbf4c9d6f8973da
     restart: unless-stopped
@@ -132,7 +142,7 @@ services:
       retries: 12
       start_period: 10s
   initialize:
-    image: ${GATHER_IMAGE:-ghcr.io/daredevilbear/gather:1.1.7}
+    image: ${GATHER_IMAGE:-ghcr.io/daredevilbear/gather:1.1.8}
     profiles:
       - setup
     user: "0:0"
@@ -167,7 +177,7 @@ services:
       - source: broker-initialize
         target: /setup/ntfy-initialize.sh
   publish-test:
-    image: ${GATHER_IMAGE:-ghcr.io/daredevilbear/gather:1.1.7}
+    image: ${GATHER_IMAGE:-ghcr.io/daredevilbear/gather:1.1.8}
     profiles:
       - setup
     user: "0:0"
@@ -183,6 +193,13 @@ volumes:
 configs:
   gateway:
     content: |
+      http://:2016 {
+        bind 127.0.0.1
+        reverse_proxy /api/healthcheck gather:3000 {
+          header_up Host localhost:3000
+        }
+        reverse_proxy /gather-notifications/health notifications:8080
+      }
       https://{$$GATHER_DOMAIN} {
         handle /gather-notifications/* {
           reverse_proxy notifications:8080

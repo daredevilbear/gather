@@ -1,6 +1,6 @@
 {
   "name": "gather",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "private": true,
   "license": "GPL-3.0",
   "packageManager": "pnpm@11.19.0",
@@ -14,6 +14,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
+    "format:check": "prettier --check .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",

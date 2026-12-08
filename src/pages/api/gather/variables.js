@@ -13,13 +13,11 @@ export default async function handler(req, res) {
   if (req.method === "POST" && !validEditorOrigin(req))
     return res.status(403).json({ error: "Invalid request origin." });
   if (!variablesAvailable())
-    return res
-      .status(req.method === "GET" ? 200 : 503)
-      .json({
-        available: false,
-        variables: [],
-        error: "The Gather app encryption key must be mounted before managing variables.",
-      });
+    return res.status(req.method === "GET" ? 200 : 503).json({
+      available: false,
+      variables: [],
+      error: "The Gather app encryption key must be mounted before managing variables.",
+    });
   let store;
   try {
     if (req.method === "POST") {

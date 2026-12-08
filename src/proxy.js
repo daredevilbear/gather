@@ -17,7 +17,7 @@ function withPrivateCache(res) {
   return res;
 }
 
-export async function middleware(req) {
+export async function proxy(req) {
   // Check the Host header, if GATHER_ALLOWED_HOSTS is set
   const host = req.headers.get("host");
   const port = process.env.PORT || 3000;
@@ -66,7 +66,6 @@ export async function middleware(req) {
 }
 
 export const config = {
-  runtime: "nodejs",
   // Protect all app and API routes; allow Next.js internals, public assets, auth pages, and NextAuth endpoints.
   matcher: [
     "/",

@@ -8,7 +8,6 @@ import { SettingsContext } from "utils/contexts/settings";
 import ResolvedIcon from "./resolvedicon";
 import { getStoredProvider, searchProviders } from "./widgets/search/search";
 
-
 const MOBILE_BUTTON_POSITIONS = {
   "top-left": "top-4 left-4",
   "top-right": "top-4 right-4",

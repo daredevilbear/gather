@@ -16,7 +16,6 @@ export default function Component({ service }) {
 
   let statsEndpoint = version === 2 ? "statistics_v2" : "stats";
   if (version === 1) {
-
     statsEndpoint =
       versionData?.major > 1 || (versionData?.major === 1 && versionData?.minor > 84) ? "statistics" : "stats";
   }
