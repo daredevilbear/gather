@@ -72,7 +72,8 @@ and immutable image digests.
 The [Gather docs](https://gather.daredevilbear.dev/gather/) cover setup, editing,
 integrations, administration, and recovery. Compare the docs version with your
 installed image. The maintained source is in [gather-docs](https://github.com/daredevilbear/gather-docs).
-The inherited `docs/` tree is an upstream snapshot.
+The inherited Homepage docs are archived under the Gather `v1.1.8` tag.
+[Docs snapshot](https://github.com/daredevilbear/gather/tree/v1.1.8/docs) · [MkDocs configuration](https://github.com/daredevilbear/gather/blob/v1.1.8/mkdocs.yml)
 
 Report bugs and feature requests in [Gather Issues](https://github.com/daredevilbear/gather/issues).
 For confidential reports, see [SECURITY.md](SECURITY.md).

@@ -187,7 +187,7 @@ the companion creates its retained inbox cache on startup. Supported installed
 apps need notification permission and badges enabled. Reading on another device
 updates a closed app's badge on its next push or open. Automated regression and
 live inbox/count checks passed; physical iPhone background badge verification
-remains pending. See [notification behavior](docs/gather/notifications.md).
+remains pending. See [notification behavior](https://github.com/daredevilbear/gather/blob/v1.1.8/docs/gather/notifications.md).
 
 ## 1.0.3
 
