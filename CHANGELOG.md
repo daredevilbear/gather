@@ -1,5 +1,23 @@
 # Gather release notes
 
+## 1.1.8
+
+- Reject and clear malformed settings requests so later changes can proceed.
+  The controller records a rejection and reports error stages and categories
+  without including request values or exception messages.
+- Require the gateway container to be running before confirming settings
+  changes or restores. When configured, its Docker health check must also pass.
+- Migrate application authentication from Next.js Middleware to Proxy and reuse
+  the decoded session token for administrator checks.
+- Run ESLint, Prettier and Ruff checks in CI and improve failure reporting for
+  the encrypted quickstart.
+- Document the Gather architecture and focus the README on install and upgrade
+  procedures.
+
+Upgrade the dashboard and enabled companions together using the immutable image
+set in the release. Existing 1.1.x installations can upgrade in place. Preserve
+configuration, SQLite state, notification subscriptions, and keys.
+
 ## 1.1.7
 
 - Retry missing Dashboard Icons against selfh.st on dashboard cards and in
