@@ -39,6 +39,6 @@ fixture_action inspect
 tick
 fixture_action restore
 tick
-fixture_action expire
+fixture_action interrupt
 tick
 fixture_action verify
