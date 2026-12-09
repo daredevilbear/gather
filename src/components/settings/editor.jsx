@@ -8,24 +8,16 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 
+import ContentRow from "./content-row";
 import styles from "./editor.module.css";
+import HomeWidgets from "./home-widgets";
 import Migration from "./migration";
-import { DragHandle, moveTo, useOrdering } from "./ordering";
-import {
-  Catalog,
-  EditorPreviewContext,
-  GuidedFields,
-  HOME_WIDGETS,
-  IconPicker,
-  iconURL,
-  IntegrationPicker,
-  TokenList,
-} from "./pickers";
+import { DragHandle, Move, moveTo, reorder, useOrdering } from "./ordering";
+import { EditorPreviewContext, GuidedFields, IconPicker, iconURL, IntegrationPicker, TokenList } from "./pickers";
 import SystemSettings from "./system";
 import Users from "./users";
 import Variables from "./variables";
 import Vcenter from "./vcenter";
-import widgetCatalogPolicy from "./widget-catalog-policy.json";
 
 import { CONNECTION_FILES } from "utils/gather/config-files";
 import { dashboardTabs, renameDashboardTab } from "utils/gather/tabs";
@@ -173,7 +165,6 @@ const SECTIONS = [
   },
 ];
 const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const pretty = (s) => s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
 async function api(body, file) {
   const response = await fetch(`/api/gather/settings${file ? `?file=${encodeURIComponent(file)}` : ""}`, {
     credentials: "same-origin",
@@ -189,51 +180,6 @@ async function api(body, file) {
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || "Could not load settings. Sign in again and retry.");
   return result;
-}
-function Move({ index, length, move, remove, label = "item" }) {
-  return (
-    <div className={styles.moves}>
-      <button type="button" aria-label={`Move ${label} up`} disabled={index === 0} onClick={() => move(-1)}>
-        ↑
-      </button>
-      <button type="button" aria-label={`Move ${label} down`} disabled={index === length - 1} onClick={() => move(1)}>
-        ↓
-      </button>
-      <button type="button" aria-label={`Remove ${label}`} onClick={remove}>
-        Remove
-      </button>
-    </div>
-  );
-}
-function reorder(list, index, direction) {
-  const next = [...list];
-  [next[index], next[index + direction]] = [next[index + direction], next[index]];
-  return next;
-}
-function ContentRow({ name, subtitle, icon, kind = "grid", badge, children, open = false, drag, drop }) {
-  return (
-    <details className={styles.contentRow} open={open || undefined} {...drop}>
-      <summary aria-label={`Edit ${name}`}>
-        {drag && <DragHandle {...drag} />}
-        <span className={styles.contentIcon}>
-          {icon ? (
-            <IconImage as="img" src={iconURL(icon)} alt="" loading="lazy" width="24" height="24" />
-          ) : (
-            <GatherIcon name={kind} />
-          )}
-        </span>
-        <span className={styles.contentIdentity}>
-          <strong>{name}</strong>
-          <small>{subtitle}</small>
-        </span>
-        {badge && <span className={styles.contentBadge}>{badge}</span>}
-        <span className={styles.editAffordance} title="Edit">
-          <GatherIcon name="edit" />
-        </span>
-      </summary>
-      <div className={styles.contentFields}>{children}</div>
-    </details>
-  );
 }
 export function Groups({ value, onChange, bookmarks = false, layout = {}, tabs = [], onEditLayout }) {
   const [collapsed, setCollapsed] = useState({});
@@ -1004,113 +950,6 @@ function Layout({ value, onChange, request, tabs }) {
     </>
   );
 }
-function Widgets({ value, onChange }) {
-  const personal = useContext(PersonalEditorContext);
-  const [library, setLibrary] = useState(false);
-  const ordering = useOrdering((scope, from, to) => onChange(moveTo(value, from, to)));
-  if (!Array.isArray(value)) return <p>Use Source to repair this widget list.</p>;
-  return (
-    <section className={styles.contentGroup}>
-      <div className={styles.widgetToolbar}>
-        <div>
-          <span className={styles.orderAnnouncement} role="status">
-            {ordering.announcement}
-          </span>
-          <h2>
-            Your Home widgets <span className={styles.contentBadge}>{value.length}</span>
-          </h2>
-          <p>Drag the handles to arrange your Home widgets.</p>
-        </div>
-        <button type="button" onClick={() => setLibrary(!library)}>
-          {library ? "Close library" : "Add Home widget"}
-        </button>
-      </div>
-      {library && (
-        <Catalog
-          title="Home widget library"
-          items={
-            personal
-              ? HOME_WIDGETS.filter((item) => widgetCatalogPolicy.personalHomeAllowed.includes(item.id))
-              : HOME_WIDGETS
-          }
-          onSelect={(item) => {
-            onChange([...value, { [item.id]: structuredClone(item.defaults) }]);
-            setLibrary(false);
-          }}
-        />
-      )}
-      {value.map((widget, index) => {
-        const [type, config] = Object.entries(widget)[0] || [];
-        const item = HOME_WIDGETS.find((entry) => entry.id === type);
-        return (
-          <ContentRow
-            key={index}
-            name={item?.name || pretty(type || "Widget")}
-            subtitle={item?.description || `Position ${index + 1} on Home`}
-            kind={
-              type === "search" ? "search" : type === "datetime" ? "history" : type === "greeting" ? "person" : "home"
-            }
-            badge="widget"
-            drag={ordering.handle("widgets", index, item?.name || type, value.length)}
-            drop={ordering.target("widgets", index)}
-          >
-            {type === "logo" && (
-              <IconPicker
-                value={config.icon}
-                onChange={(icon) =>
-                  onChange(value.map((entry, i) => (i === index ? { [type]: { ...config, icon } } : entry)))
-                }
-              />
-            )}
-            {type === "stocks" && (
-              <TokenList
-                title="Watchlist"
-                values={Array.isArray(config.watchlist) ? config.watchlist : []}
-                pattern="^[A-Z0-9.^:-]+$"
-                limit={8}
-                placeholder="Ticker, e.g. AAPL"
-                onChange={(watchlist) =>
-                  onChange(value.map((entry, i) => (i === index ? { [type]: { ...config, watchlist } } : entry)))
-                }
-              />
-            )}
-            {item ? (
-              <GuidedFields
-                fields={[
-                  ...item.fields
-                    .filter((field) => !personal || !["apiKey", "key", "username", "password"].includes(field.key))
-                    .map((field) =>
-                      type === "weatherapi" && ["latitude", "longitude"].includes(field.key)
-                        ? { ...field, required: config[field.key === "latitude" ? "longitude" : "latitude"] != null }
-                        : field,
-                    ),
-                  ...(type === "search" && config.provider === "custom"
-                    ? [{ key: "url", kind: "url", title: "Search URL" }]
-                    : []),
-                ]}
-                value={config}
-                onChange={(next) => onChange(value.map((entry, i) => (i === index ? { [type]: next } : entry)))}
-              />
-            ) : (
-              <p>This widget uses custom settings. Edit them in Source.</p>
-            )}
-            {["openmeteo", "weatherapi"].includes(type) && (
-              <p>Enter both coordinates, or leave both empty to use the browser’s location.</p>
-            )}
-            <Move
-              label={item?.name || type || "widget"}
-              index={index}
-              length={value.length}
-              move={(direction) => onChange(reorder(value, index, direction))}
-              remove={() => onChange(value.filter((_, i) => i !== index))}
-            />
-          </ContentRow>
-        );
-      })}
-      <p className={styles.sourceHint}>Additional widget options remain available in Source.</p>
-    </section>
-  );
-}
 function Notifications({ value, onChange }) {
   return (
     <section className={styles.card}>
@@ -1526,7 +1365,9 @@ export default function SettingsEditor({ request = api, preview = false, persona
                                 bookmarks={file === "bookmarks.yaml"}
                               />
                             )}
-                            {file === "widgets.yaml" && <Widgets value={value} onChange={change} />}
+                            {file === "widgets.yaml" && (
+                              <HomeWidgets value={value} onChange={change} personal={personal} />
+                            )}
                             {file === "gather-notifications.json" && <Notifications value={value} onChange={change} />}
                           </>
                         )}
