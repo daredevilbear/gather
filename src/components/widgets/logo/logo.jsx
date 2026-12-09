@@ -1,8 +1,8 @@
-import Container from "../widget/container";
-import Raw from "../widget/raw";
-
 import GatherMark from "components/gather/mark";
 import ResolvedIcon from "components/resolvedicon";
+
+import Container from "../widget/container";
+import Raw from "../widget/raw";
 
 export default function Logo({ options }) {
   return (

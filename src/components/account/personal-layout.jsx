@@ -1,11 +1,11 @@
+import GatherMark from "components/gather/mark";
+import { DragHandle, moveTo, useOrdering } from "components/settings/ordering";
 import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import useSWR from "swr";
 
-import GatherMark from "components/gather/mark";
 import styles from "components/settings/editor.module.css";
-import { DragHandle, moveTo, useOrdering } from "components/settings/ordering";
 import { initialPersonalLayout, validPersonalLayout } from "utils/gather/personal-layout";
 
 export async function personalRequest(path, body) {

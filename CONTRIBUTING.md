@@ -27,10 +27,9 @@ node notifications/test-worker.cjs
 ```
 
 CI also builds all three images, runs the notification tests in their image, and
-smoke-tests dashboard startup and protected settings access. The ESLint baseline
-records existing import-order violations. When a change fixes a recorded
-violation, run `pnpm exec eslint . --prune-suppressions` and include the updated
-baseline. Use `pnpm exec prettier --write <files>` to format maintained files.
+smoke-tests dashboard startup and protected settings access. Use
+`pnpm exec eslint --fix <files>` to fix import-order findings, then
+`pnpm exec prettier --write <files>` to format maintained files.
 Widget changes should cover loading, errors, response mapping, and representative
 successful output.
 
@@ -48,7 +47,8 @@ The [contribution guide](https://gather.daredevilbear.dev/contributing/) and
 live on the documentation site. Website changes belong in
 [gather-docs](https://github.com/daredevilbear/gather-docs), targeting its `main`
 branch. Keep this repository's README, install, security, and release instructions
-consistent with the application. The inherited `docs/` tree is a source snapshot.
+consistent with the application. See the [README](README.md#documentation-and-support)
+for the archived Homepage snapshot.
 
 ## License
 

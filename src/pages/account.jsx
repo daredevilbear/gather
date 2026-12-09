@@ -1,12 +1,12 @@
+import LocalPassword from "components/account/local-password";
+import MobileLayout from "components/account/mobile-layout";
+import GatherIcon from "components/gather/icon";
+import GatherMark from "components/gather/mark";
 import Head from "next/head";
 import Link from "next/link";
 import { useState } from "react";
 
-import LocalPassword from "components/account/local-password";
-import MobileLayout from "components/account/mobile-layout";
 import usePreferences from "components/account/preferences";
-import GatherIcon from "components/gather/icon";
-import GatherMark from "components/gather/mark";
 import styles from "components/settings/editor.module.css";
 
 export default function AccountPreferences({ localLogin = false }) {

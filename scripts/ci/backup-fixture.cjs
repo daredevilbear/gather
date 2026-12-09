@@ -89,15 +89,19 @@ if (process.argv[2] === "initialize") {
   write(path.join(root, "config/settings.yaml"), "title: State to recover on rollback\n");
   job.phase = "restore_queued";
   vault.atomicWrite(file, job);
-} else if (process.argv[2] === "expire") {
+} else if (process.argv[2] === "interrupt") {
   const file = path.join(jobRoot, `jobs/${id}/job.json`);
   const job = JSON.parse(fs.readFileSync(file));
   if (
     job.phase !== "awaiting_confirmation" ||
+    !fs.existsSync(path.join(path.dirname(file), "restore-started.json")) ||
     !fs.readFileSync(path.join(root, "config/settings.yaml"), "utf8").includes("before edits")
   )
     throw Error("Restore did not activate snapshot");
-  job.deadline = 0;
+  // Model an interruption after replacing live data and removing the helper,
+  // before the controller recorded either change in job.json.
+  job.phase = "applying";
+  job.helper = crypto.randomBytes(32).toString("hex");
   vault.atomicWrite(file, job);
 } else if (process.argv[2] === "verify") {
   const job = JSON.parse(fs.readFileSync(path.join(jobRoot, `jobs/${id}/job.json`)));
@@ -108,6 +112,6 @@ if (process.argv[2] === "initialize") {
     throw Error("Rollback failed");
   if (job.secret) throw Error("Completed maintenance retained the imported backup key");
   process.stdout.write(
-    "Complete encrypted backup, inspection, restore and automatic rollback passed with isolated containers.\n",
+    "Complete encrypted backup, inspection, interrupted restore and automatic rollback passed with isolated containers.\n",
   );
 } else throw Error("Unknown fixture action");

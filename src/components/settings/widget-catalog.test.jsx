@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { HOME_WIDGETS, SERVICE_WIDGETS } from "./pickers";
+import { HOME_WIDGETS } from "./home-widgets";
+import { SERVICE_WIDGETS } from "./pickers";
 import policy from "./widget-catalog-policy.json";
 
 const fileURL = (file) => new URL(file, import.meta.url);

@@ -1,5 +1,19 @@
 # Gather release notes
 
+## 1.1.9
+
+- Recover from malformed maintenance records so the controller can keep writing
+  its heartbeat and processing settings changes. Retain recovery data when an
+  interrupted restore still needs to roll back.
+- Extract the Home widgets and Notifications settings sections while preserving
+  their save and preview behavior.
+- Enforce ESLint import order across the codebase and archive the inherited
+  Homepage documentation under the Gather 1.1.8 tag.
+
+Upgrade the dashboard and enabled companions together using the immutable image
+set in the release. Existing 1.1.x installations can upgrade in place. Preserve
+configuration, SQLite state, notification subscriptions, and keys.
+
 ## 1.1.8
 
 - Reject and clear malformed settings requests so later changes can proceed.
@@ -187,7 +201,7 @@ the companion creates its retained inbox cache on startup. Supported installed
 apps need notification permission and badges enabled. Reading on another device
 updates a closed app's badge on its next push or open. Automated regression and
 live inbox/count checks passed; physical iPhone background badge verification
-remains pending. See [notification behavior](docs/gather/notifications.md).
+remains pending. See [notification behavior](https://github.com/daredevilbear/gather/blob/v1.1.8/docs/gather/notifications.md).
 
 ## 1.0.3
 

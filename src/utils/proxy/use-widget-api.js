@@ -1,9 +1,8 @@
+import { useFreshnessReporter } from "components/services/freshness";
 import { useEffect } from "react";
 import useSWR from "swr";
 
 import { formatProxyUrl } from "./api-helpers";
-
-import { useFreshnessReporter } from "components/services/freshness";
 
 export default function useWidgetAPI(widget, endpoint, queryParams, swrConfig = {}) {
   const report = useFreshnessReporter();

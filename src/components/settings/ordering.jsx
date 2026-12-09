@@ -9,6 +9,12 @@ export function moveTo(list, from, to) {
   return next;
 }
 
+export function reorder(list, index, direction) {
+  const next = [...list];
+  [next[index], next[index + direction]] = [next[index + direction], next[index]];
+  return next;
+}
+
 // Only drags started in this list are accepted; external text/files never reorder it.
 export function useOrdering(onMove) {
   const dragged = useRef(null);
@@ -99,5 +105,21 @@ export function DragHandle({ name, ...events }) {
         ))}
       </svg>
     </button>
+  );
+}
+
+export function Move({ index, length, move, remove, label = "item" }) {
+  return (
+    <div className={styles.moves}>
+      <button type="button" aria-label={`Move ${label} up`} disabled={index === 0} onClick={() => move(-1)}>
+        ↑
+      </button>
+      <button type="button" aria-label={`Move ${label} down`} disabled={index === length - 1} onClick={() => move(1)}>
+        ↓
+      </button>
+      <button type="button" aria-label={`Remove ${label}`} onClick={remove}>
+        Remove
+      </button>
+    </div>
   );
 }

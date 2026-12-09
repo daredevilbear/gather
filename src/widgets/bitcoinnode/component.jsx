@@ -1,10 +1,10 @@
+import Block from "components/services/widget/block";
+import Container from "components/services/widget/container";
 import { useTranslation } from "next-i18next/pages";
 
 import { duration, size, syncPercent } from "./metrics";
 import styles from "./styles.module.css";
 
-import Block from "components/services/widget/block";
-import Container from "components/services/widget/container";
 import useWidgetAPI from "utils/proxy/use-widget-api";
 
 const networks = ["clearnet", "tor", "i2p", "other"];

@@ -1,6 +1,5 @@
-import Head from "next/head";
-
 import Inbox from "components/notifications/inbox";
+import Head from "next/head";
 
 export default function NotificationsPage() {
   return (

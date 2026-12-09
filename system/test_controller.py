@@ -11,7 +11,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from controller import Controller, DockerOperationError
-from database import Transaction, initialize, put
+from database import Transaction, get, initialize, put
+from maintenance import write
 
 
 def envelope(body):
@@ -115,6 +116,110 @@ with Transaction(sys.argv[1]) as db:
         with self.assertRaises(RuntimeError):
             initialize(self.root, {})
         self.assertEqual(self.record("app")["body"], "old-app")
+
+    def test_invalid_maintenance_records_do_not_block_settings(self):
+        maintenance = self.root / "control/maintenance"
+        pointer = maintenance / "active.json"
+        job = maintenance / "jobs" / self.revision / "job.json"
+        job.parent.mkdir(parents=True)
+        old = maintenance / "jobs" / str(uuid.uuid4())
+        old.mkdir()
+        write(old / "job.json", {"id": old.name, "phase": "rolled_back"})
+        write(old / "restore-started.json", {"started": 1})
+        cases = (
+            ("malformed pointer JSON", "{", None),
+            ("pointer is not an object", "[]", None),
+            ("invalid ID type", '{"id": 123}', None),
+            ("missing job", json.dumps({"id": self.revision}), None),
+            ("malformed job JSON", json.dumps({"id": self.revision}), "{"),
+            ("job is not an object", json.dumps({"id": self.revision}), "null"),
+            ("mismatched job ID", json.dumps({"id": self.revision}), '{"id": "wrong"}'),
+            (
+                "unknown phase",
+                json.dumps({"id": self.revision}),
+                json.dumps({"id": self.revision, "phase": "unsupported"}),
+            ),
+            (
+                "missing inspection timestamp",
+                json.dumps({"id": self.revision}),
+                json.dumps({"id": self.revision, "phase": "validated"}),
+            ),
+            (
+                "unknown action",
+                json.dumps({"id": self.revision}),
+                json.dumps(
+                    {
+                        "id": self.revision,
+                        "phase": "queued",
+                        "action": "invalid-action",
+                        "secret": "synthetic-credential",
+                    }
+                ),
+            ),
+        )
+        for stage, pointer_data, job_data in cases:
+            with self.subTest(stage=stage):
+                self.control("state", {"phase": "idle"})
+                self.control("heartbeat", 1)
+                with Transaction(self.root) as db:
+                    db.execute(
+                        "INSERT OR REPLACE INTO requests VALUES (1,?)",
+                        (json.dumps(self.request),),
+                    )
+                pointer.write_text(pointer_data)
+                if job_data is None:
+                    job.unlink(missing_ok=True)
+                else:
+                    job.write_text(job_data)
+
+                stdout = io.StringIO()
+                with redirect_stdout(stdout):
+                    self.c.run_tick()
+                self.assertNotIn("synthetic-credential", stdout.getvalue())
+                self.assertEqual(self.c.state()["phase"], "awaiting_confirmation")
+                self.assertFalse(pointer.exists())
+                with Transaction(self.root) as db:
+                    self.assertGreater(get(db, "heartbeat"), 1)
+                    self.assertIsNone(db.execute("SELECT id FROM requests").fetchone())
+                    self.assertEqual(
+                        db.execute(
+                            "SELECT action, revision FROM audit WHERE action='maintenance_rejected' ORDER BY id DESC LIMIT 1"
+                        ).fetchone(),
+                        ("maintenance_rejected", None),
+                    )
+                if stage in (
+                    "unknown phase",
+                    "missing inspection timestamp",
+                    "unknown action",
+                ):
+                    failed = json.loads(job.read_text())
+                    self.assertEqual(failed["phase"], "failed")
+                    self.assertIn("invalid", failed["message"])
+                    self.assertNotIn("secret", failed)
+
+    def test_invalid_pointer_preserves_possible_interrupted_restore(self):
+        maintenance = self.root / "control/maintenance"
+        pointer = maintenance / "active.json"
+        folder = maintenance / "jobs" / self.revision
+        folder.mkdir(parents=True)
+        pointer.write_text("{")
+        marker = folder / "restore-started.json"
+        write(marker, {"started": 1})
+        archive = folder / "rollback.gather"
+        archive.write_bytes(b"encrypted rollback fixture")
+        self.control("heartbeat", 1)
+
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            self.c.run_tick()
+        self.assertIn("stage=maintenance_recovery", stdout.getvalue())
+        self.assertEqual(pointer.read_text(), "{")
+        self.assertTrue(marker.is_file())
+        self.assertEqual(archive.read_bytes(), b"encrypted rollback fixture")
+        self.docker.assert_not_called()
+        with Transaction(self.root) as db:
+            self.assertGreater(get(db, "heartbeat"), 1)
+            self.assertEqual(db.execute("SELECT id FROM requests").fetchone(), (1,))
 
     def test_controller_never_accepts_partial_request(self):
         invalid_requests = (

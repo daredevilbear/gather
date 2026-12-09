@@ -1,7 +1,7 @@
-import { useState } from "react";
-
 import { AccountMenuView } from "components/account/menu";
 import SettingsEditor from "components/settings/editor";
+import { useState } from "react";
+
 import { createPreviewStore } from "components/settings/preview-store";
 import styles from "components/settings/preview.module.css";
 

@@ -8,9 +8,23 @@ import re
 import time
 from pathlib import Path
 
+from database import Transaction, event
 from diagnostics import Stage, report_failure
 
 TERMINAL = ("complete", "confirmed", "rolled_back", "failed")
+INTERRUPTED = ("applying", "rolling_back", "backing_up", "inspecting")
+ACTIVE = (*INTERRUPTED, "awaiting_confirmation")
+PHASES = (*TERMINAL, *ACTIVE, "validated", "queued", "restore_queued")
+ACTIONS = ("backup", "inspect", "restore")
+JOB_ID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
+INVALID_MESSAGE = "The queued maintenance job was invalid. Submit the operation again."
+
+
+class InvalidMaintenance(ValueError):
+    def __init__(self, file=None, job=None):
+        super().__init__("Invalid maintenance record")
+        self.file = file
+        self.job = job
 
 
 def write(file, value):
@@ -28,19 +42,80 @@ def write(file, value):
         os.close(descriptor)
 
 
+def read_record(file):
+    if file.is_symlink():
+        raise InvalidMaintenance()
+    try:
+        value = json.loads(file.read_text())
+    except (ValueError, RecursionError):
+        raise InvalidMaintenance() from None
+    if not isinstance(value, dict):
+        raise InvalidMaintenance()
+    return value
+
+
+def read_job(file):
+    if file.parent.is_symlink() or file.parent.parent.is_symlink():
+        raise InvalidMaintenance()
+    job = read_record(file)
+    if job.get("id") != file.parent.name:
+        raise InvalidMaintenance()
+    return job
+
+
 def load(root):
     directory = Path(root) / "control/maintenance"
-    pointer = directory / "active.json"
-    if not pointer.exists():
+    if directory.is_symlink():
+        raise InvalidMaintenance()
+    try:
+        ident = read_record(directory / "active.json").get("id")
+    except FileNotFoundError:
         return None
-    ident = json.loads(pointer.read_text()).get("id", "")
-    if not re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", ident):
-        raise ValueError("Invalid maintenance identifier")
+    if not isinstance(ident, str) or not JOB_ID.fullmatch(ident):
+        raise InvalidMaintenance()
     file = directory / "jobs" / ident / "job.json"
-    job = json.loads(file.read_text())
-    if job["id"] != ident:
-        raise ValueError("Invalid maintenance request")
-    return file, job
+    try:
+        return file, read_job(file)
+    except (FileNotFoundError, InvalidMaintenance):
+        raise InvalidMaintenance() from None
+
+
+def unfinished_operation(directory):
+    if directory.is_symlink():
+        return True
+    jobs = directory / "jobs"
+    if jobs.is_symlink():
+        return True
+    try:
+        folders = list(jobs.iterdir())
+    except FileNotFoundError:
+        return False
+    for folder in folders:
+        if not JOB_ID.fullmatch(folder.name):
+            continue
+        if folder.is_symlink():
+            return True
+        if not folder.is_dir():
+            continue
+        try:
+            job = read_job(folder / "job.json")
+        except (FileNotFoundError, InvalidMaintenance):
+            job = {}
+        phase = job.get("phase")
+        if phase in TERMINAL:
+            continue
+        # Completed jobs retain their encrypted rollback. Preserve any
+        # unfinished job that might have stopped writers or changed live data.
+        if (
+            (folder / "restore-started.json").exists()
+            or (folder / "rollback.gather").exists()
+            or (folder / "writers-stopping.json").exists()
+            or phase in ACTIVE
+            or job.get("helper")
+            or (phase not in PHASES and ("started" in job or "running" in job))
+        ):
+            return True
+    return False
 
 
 class Maintenance:
@@ -184,6 +259,19 @@ class Maintenance:
         for name in job.get("running", []):
             self.api("POST", "/containers/" + name + "/start")
 
+    def remove_interrupted_helper(self, file, job):
+        target = "/containers/" + job["helper"]
+        try:
+            labels = self.api("GET", target + "/json")["Config"].get("Labels") or {}
+            if labels.get("io.gather.maintenance") != file.parent.name:
+                raise RuntimeError("Unexpected maintenance helper")
+            self.api("DELETE", target + "?force=1")
+        except Exception as error:
+            if getattr(error, "status", None) != 404:
+                raise
+            # The helper was removed before the controller saved job.json.
+        job.pop("helper")
+
     def cleanup(self, file, job):
         # Keep the encrypted rollback and result; never retain decrypted staging after a crash.
         import shutil
@@ -193,6 +281,7 @@ class Maintenance:
                 shutil.rmtree(entry)
             else:
                 entry.unlink(missing_ok=True)
+        (file.parent / "writers-stopping.json").unlink(missing_ok=True)
         job.pop("secret", None)
 
     def rollback(self, file, job):
@@ -206,8 +295,60 @@ class Maintenance:
         self.cleanup(file, job)
         write(file, job)
 
-    def tick(self):
+    def request(self):
         loaded = load(self.controller.root)
+        if loaded is None:
+            return None
+        file, job = loaded
+        phase = job.get("phase")
+        if phase not in PHASES:
+            raise InvalidMaintenance(file, job)
+        if phase == "queued" and job.get("action") not in ACTIONS:
+            raise InvalidMaintenance(file, job)
+        if phase == "validated" and type(job.get("created")) is not int:
+            raise InvalidMaintenance(file, job)
+        if phase == "awaiting_confirmation" and (
+            any(type(job.get(field)) is not int for field in ("started", "deadline"))
+            or type(job.get("activated", job["started"])) is not int
+            or type(job.get("confirmed", False)) is not bool
+        ):
+            raise InvalidMaintenance(file, job)
+        if phase in ACTIVE:
+            if job.get("running") != self.controller.containers[:2]:
+                raise InvalidMaintenance(file, job)
+            helper = job.get("helper")
+            if helper is not None and (
+                not isinstance(helper, str) or not re.fullmatch(r"[a-f0-9]{64}", helper)
+            ):
+                raise InvalidMaintenance(file, job)
+        return loaded
+
+    def reject_invalid(self):
+        directory = Path(self.controller.root) / "control/maintenance"
+        # The web app uses this same transaction to queue a job and replace the
+        # pointer. Re-read it while locked so a newer job is never discarded.
+        with Transaction(self.controller.root) as db:
+            try:
+                return self.request() is not None
+            except InvalidMaintenance as error:
+                if unfinished_operation(directory):
+                    report_failure(Stage.MAINTENANCE_RECOVERY, error)
+                    return True
+                if error.job is not None:
+                    job = error.job
+                    job.update(phase="failed", message=INVALID_MESSAGE)
+                    job.pop("secret", None)
+                    write(error.file, job)
+                (directory / "active.json").unlink(missing_ok=True)
+                event(db, "maintenance_rejected", None)
+                report_failure(Stage.MAINTENANCE, error)
+                return False
+
+    def tick(self):
+        try:
+            loaded = self.request()
+        except InvalidMaintenance:
+            return self.reject_invalid()
         if not loaded:
             return False
         file, job = loaded
@@ -241,10 +382,9 @@ class Maintenance:
             elif health_overdue and not ready:
                 self.rollback(file, job)
             return True
-        if phase in ("applying", "rolling_back", "backing_up", "inspecting"):
+        if phase in INTERRUPTED:
             if job.get("helper"):
-                self.api("DELETE", "/containers/" + job["helper"] + "?force=1")
-                job.pop("helper", None)
+                self.remove_interrupted_helper(file, job)
             if (file.parent / "restore-started.json").exists():
                 self.rollback(file, job)
             else:
@@ -256,11 +396,7 @@ class Maintenance:
                 self.cleanup(file, job)
                 write(file, job)
             return True
-        if phase not in ("queued", "restore_queued"):
-            raise ValueError("Invalid maintenance phase")
         action = "restore" if phase == "restore_queued" else job["action"]
-        if action not in ("backup", "inspect", "restore"):
-            raise ValueError("Invalid maintenance action")
         try:
             self.plan(file)  # Check fixed mounts/image before stopping anything.
             job["running"] = [
@@ -292,6 +428,8 @@ class Maintenance:
         write(file, job)
         try:
             if action != "inspect":
+                # Keep evidence independent of job.json before stopping writers.
+                write(file.parent / "writers-stopping.json", {})
                 self.stop(job)
             self.helper(file, job, action)
             if action != "inspect":

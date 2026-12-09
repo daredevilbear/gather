@@ -8,6 +8,7 @@ from enum import StrEnum
 class Stage(StrEnum):
     MAINTENANCE = "maintenance"
     MAINTENANCE_PLAN = "maintenance_plan"
+    MAINTENANCE_RECOVERY = "maintenance_recovery"
     BACKUP = "backup"
     INSPECT = "inspect"
     RESTORE = "restore"

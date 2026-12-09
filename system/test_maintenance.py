@@ -98,11 +98,26 @@ class MaintenanceTests(unittest.TestCase):
         self.job.update(phase="applying", running=["app", "notification"])
         self.save()
         write(self.folder / "restore-started.json", {"started": 0})
+        write(self.folder / "writers-stopping.json", {})
         actions = []
-        self.maintenance.helper = lambda file, job, action: actions.append(action)
+
+        def recover(file, job, action):
+            self.assertEqual(job["phase"], "rolling_back")
+            self.assertEqual(
+                [target for _, target, _ in self.calls],
+                ["/containers/app/stop?t=15", "/containers/notification/stop?t=15"],
+            )
+            actions.append(action)
+
+        self.maintenance.helper = recover
         self.maintenance.tick()
         self.assertEqual(actions, ["rollback"])
         self.assertEqual(self.read()["phase"], "rolled_back")
+        self.assertFalse((self.folder / "writers-stopping.json").exists())
+        self.assertEqual(
+            [target for _, target, _ in self.calls if target.endswith("/start")],
+            ["/containers/app/start", "/containers/notification/start"],
+        )
 
     def test_unconfirmed_or_unhealthy_restore_rolls_back_and_fresh_confirmation_completes(
         self,
