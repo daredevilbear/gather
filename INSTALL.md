@@ -1,4 +1,4 @@
-# Install Gather 1.1.8
+# Install Gather 1.1.9
 
 Use Docker Engine with the Docker Compose plugin on `linux/amd64` or
 `linux/arm64`. Runtime configuration uses `GATHER_*` environment names.
@@ -27,8 +27,8 @@ installation. See [System settings](https://gather.daredevilbear.dev/gather/syst
 
 ## Dashboard with shared-password authentication
 
-Use the `v1.1.8` source checkout with the `1.1.8` images, or pin the immutable
-digests recorded in the release notes. The example selects `1.1.8` by default.
+Use the `v1.1.9` source checkout with the `1.1.9` images, or pin the immutable
+digests recorded in the release notes. The example selects `1.1.9` by default.
 From the repository root:
 
 ```sh
@@ -90,7 +90,7 @@ before adopting the instance. See [Setup](https://gather.daredevilbear.dev/gathe
 ## Optional components
 
 The dashboard runs without either companion. To enable the inbox and Web Push,
-use `ghcr.io/daredevilbear/gather-notifications:1.1.8` and follow
+use `ghcr.io/daredevilbear/gather-notifications:1.1.9` and follow
 [Notifications](https://gather.daredevilbear.dev/gather/notifications/) for ntfy,
 authenticated same-origin `/gather-notifications/` routing, session lookup,
 origin validation, and a writable `/data` volume for its unprivileged UID 1001.
@@ -105,7 +105,7 @@ key at `/run/secrets/gather-app-key` and follow
 For encrypted system settings and supervised authentication rollback, follow
 [System settings](https://gather.daredevilbear.dev/gather/system/), including
 separate keys, `/system-data` persistence, and the optional controller's authority.
-Use `ghcr.io/daredevilbear/gather-system-controller:1.1.8`; review
+Use `ghcr.io/daredevilbear/gather-system-controller:1.1.9`; review
 [the controller example](system/compose-controller.example.yaml) before mounting
 a Docker socket. These components require operator configuration and are not
 started by the dashboard example.
@@ -118,11 +118,12 @@ use a Docker health check that exercises its routes to Gather.
 
 ## Upgrades, source builds, and backups
 
-Gather 1.1.8 improves controller recovery and moves request authentication to
-Next.js Proxy. Upgrade the dashboard and enabled companions together using the
-immutable image set in the release. Existing 1.1.x installations can upgrade in
-place. Preserve configuration, SQLite databases, notification subscriptions,
-and keys. See the [1.1.8 release notes](CHANGELOG.md#118).
+Gather 1.1.9 recovers from malformed maintenance records so the controller
+can continue processing settings changes. Upgrade the dashboard and enabled
+companions together using the immutable image set in the release. Existing
+1.1.x installations can upgrade in place. Preserve configuration, SQLite
+databases, notification subscriptions, and keys. See the
+[1.1.9 release notes](CHANGELOG.md#119).
 
 TrueNAS v2 requires verified HTTPS. All integrations using the shared HTTP
 widget proxy also verify upstream certificates and hostnames. Before upgrading,
