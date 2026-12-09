@@ -12,8 +12,9 @@ import ContentRow from "./content-row";
 import styles from "./editor.module.css";
 import HomeWidgets from "./home-widgets";
 import Migration from "./migration";
+import Notifications from "./notifications";
 import { DragHandle, Move, moveTo, reorder, useOrdering } from "./ordering";
-import { EditorPreviewContext, GuidedFields, IconPicker, iconURL, IntegrationPicker, TokenList } from "./pickers";
+import { EditorPreviewContext, GuidedFields, IconPicker, iconURL, IntegrationPicker } from "./pickers";
 import SystemSettings from "./system";
 import Users from "./users";
 import Variables from "./variables";
@@ -948,56 +949,6 @@ function Layout({ value, onChange, request, tabs }) {
         </div>
       </section>
     </>
-  );
-}
-function Notifications({ value, onChange }) {
-  return (
-    <section className={styles.card}>
-      <h2>Push & topics</h2>
-      <p>
-        Choose the topics you want to receive and how push notifications look. Leave a field empty to use the default.
-        Connection credentials are managed by your server administrator.
-      </p>
-      <TokenList
-        title="Subscribed topics"
-        values={value.topics ? value.topics.split(",") : []}
-        pattern="^[A-Za-z0-9_-]+$"
-        placeholder="Topic name"
-        onChange={(topics) => {
-          const next = { ...value };
-          if (topics.length) next.topics = topics.join(",");
-          else delete next.topics;
-          onChange(next);
-        }}
-      />
-      <p className={styles.sourceHint}>
-        Leave empty to use server defaults. The notification account needs access to these topics.
-      </p>
-      <label>
-        Push app name
-        <input
-          value={value.appName || ""}
-          placeholder="Gather"
-          onChange={(e) => {
-            const next = { ...value };
-            if (e.target.value) next.appName = e.target.value;
-            else delete next.appName;
-            onChange(next);
-          }}
-        />
-      </label>
-      <IconPicker
-        title="Push icon"
-        localOnly
-        value={value.icon}
-        onChange={(icon) => {
-          const next = { ...value };
-          if (icon) next.icon = icon;
-          else delete next.icon;
-          onChange(next);
-        }}
-      />
-    </section>
   );
 }
 export default function SettingsEditor({ request = api, preview = false, personal = false }) {
