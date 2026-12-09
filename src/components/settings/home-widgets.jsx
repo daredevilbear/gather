@@ -3,7 +3,8 @@ import { useState } from "react";
 import ContentRow from "./content-row";
 import styles from "./editor.module.css";
 import { Move, moveTo, reorder, useOrdering } from "./ordering";
-import { Catalog, GuidedFields, IconPicker, TokenList } from "./pickers";
+import { Catalog, GuidedFields, IconPicker } from "./pickers";
+import TokenList from "./token-list";
 import widgetCatalogPolicy from "./widget-catalog-policy.json";
 
 export const HOME_WIDGETS = [

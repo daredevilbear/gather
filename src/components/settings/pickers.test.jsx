@@ -2,7 +2,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EditorPreviewContext, IconPicker, IntegrationPicker, TokenList, matchesIcon } from "./pickers";
+import { EditorPreviewContext, IconPicker, IntegrationPicker, matchesIcon } from "./pickers";
+import TokenList from "./token-list";
 
 afterEach(() => vi.unstubAllGlobals());
 describe("guided settings pickers", () => {

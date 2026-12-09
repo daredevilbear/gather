@@ -43,6 +43,38 @@ describe("settings editor", () => {
     expect(body.text).toContain("New title");
     expect(request.headers["X-Gather-Editor"]).toBe("1");
   });
+  it("uses local push icons and restores server defaults when notification settings are cleared", async () => {
+    const request = createPreviewStore();
+    render(<SettingsEditor request={request} preview />);
+    await screen.findByLabelText("Dashboard title");
+    fireEvent.click(screen.getByRole("button", { name: "Notifications", exact: true }));
+    const topics = await screen.findByRole("textbox", { name: "Subscribed topics" });
+    const add = screen.getByRole("button", { name: "Add", exact: true });
+    for (const value of ["home", "bad.topic"]) {
+      fireEvent.change(topics, { target: { value } });
+      expect(add).toBeDisabled();
+    }
+    fireEvent.change(topics, { target: { value: " alerts " } });
+    fireEvent.keyDown(topics, { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: "Choose push icon" }));
+    const library = screen.getByRole("region", { name: "Push icon" });
+    expect(within(library).getByText("1 icons found")).toBeInTheDocument();
+    fireEvent.click(within(library).getByRole("button", { name: "Gather" }));
+    fireEvent.click(screen.getByRole("button", { name: "Source", exact: true }));
+    expect(JSON.parse(screen.getByLabelText("gather-notifications.json").value)).toEqual({
+      topics: "home,services,alerts",
+      appName: "Gather",
+      icon: "/android-chrome-512x512.png",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Visual", exact: true }));
+    for (const name of ["home", "services", "alerts", "push icon"]) {
+      fireEvent.click(screen.getByRole("button", { name: `Remove ${name}`, exact: true }));
+    }
+    fireEvent.change(screen.getByLabelText("Push app name"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save & apply" }));
+    await screen.findByText(/Saved and applied/);
+    expect(JSON.parse((await request(null, "gather-notifications.json")).text)).toEqual({});
+  });
   it("keeps unsaved edits when another section is requested", async () => {
     vi.stubGlobal(
       "fetch",

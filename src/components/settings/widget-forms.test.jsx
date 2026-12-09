@@ -232,6 +232,29 @@ it("does not expose credential inputs on inherited personal WeatherAPI widgets",
   expect(screen.queryByLabelText(/WeatherAPI key/)).not.toBeInTheDocument();
 });
 
+it("validates stock symbols and keeps the eight-ticker watchlist limit", async () => {
+  const watchlist = ["MSFT", "AMZN", "NVDA", "GOOG", "META", "TSLA", "INTC"];
+  const stocks = { provider: "finnhub", color: true, watchlist };
+  const request = await seededStore("widgets.yaml", [{ stocks }]);
+  render(<SettingsEditor request={request} preview />);
+  await screen.findByLabelText("Dashboard title");
+  fireEvent.click(screen.getByRole("button", { name: "Home widgets", exact: true }));
+  fireEvent.click(await screen.findByLabelText("Edit Stocks"));
+  await screen.findByLabelText("Watchlist");
+  const add = screen.getByRole("button", { name: "Add", exact: true });
+  edit("Watchlist", "aapl");
+  expect(add).toBeDisabled();
+  edit("Watchlist", "AAPL");
+  fireEvent.click(add);
+  edit("Watchlist", "AMD");
+  expect(add).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Save & apply" }));
+  await screen.findByText(/Saved and applied/);
+  expect(yaml.load((await request(null, "widgets.yaml")).text)).toEqual([
+    { stocks: { ...stocks, watchlist: [...watchlist, "AAPL"] } },
+  ]);
+});
+
 it("edits iframe options while preserving custom configuration", () => {
   render(<Integration initial={{ type: "iframe", future: { keep: true } }} />);
   edit("Page URL", "javascript:alert(1)");
