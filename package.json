@@ -1,6 +1,6 @@
 {
   "name": "gather",
-  "version": "1.1.9",
+  "version": "1.1.10",
   "private": true,
   "license": "GPL-3.0",
   "packageManager": "pnpm@11.19.0",

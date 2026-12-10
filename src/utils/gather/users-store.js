@@ -28,22 +28,88 @@ export function userAccess(subject, directory = usersDirectory()) {
     db.close();
   }
 }
-export function sessionAccess(token, directory = usersDirectory()) {
-  const access = userAccess(token?.sub, directory);
-  const isLocal = Number.isSafeInteger(token?.localCredentialVersion);
-  if (!isLocal) return localAccountsEnabled() ? { ...access, enabled: false } : access;
-  if (!localAccountsEnabled() || !Number.isSafeInteger(token?.localCredentialVersion))
-    return { ...access, enabled: false };
-  const file = path.join(directory, ".gather-users.sqlite");
-  if (!fs.existsSync(file)) return { ...access, enabled: false };
+const maxSessionUsers = 256;
+let sessionReader;
+
+function closeSessionReader() {
+  sessionReader?.db.close();
+  sessionReader = undefined;
+}
+
+function sessionReaderFor(file) {
+  const stat = fs.statSync(file, { bigint: true, throwIfNoEntry: false });
+  if (stat && sessionReader?.file === file && stat.dev === sessionReader.device && stat.ino === sessionReader.inode)
+    return sessionReader;
+
+  closeSessionReader();
+  if (!stat) return null;
   const db = new DatabaseSync(file, { readOnly: true, allowExtension: false });
   try {
     db.exec("PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=5000;");
-    const credential = db.prepare("SELECT version FROM local_credentials WHERE subject=?").get(token.sub);
-    return { ...access, enabled: access.enabled && credential?.version === token.localCredentialVersion };
-  } finally {
+    sessionReader = {
+      file,
+      device: stat.dev,
+      inode: stat.ino,
+      db,
+      version: db.prepare("PRAGMA data_version"),
+      user: db.prepare("SELECT role,enabled FROM users WHERE subject=?"),
+      entries: new Map(),
+    };
+    return sessionReader;
+  } catch (error) {
     db.close();
+    throw error;
   }
+}
+
+function sessionRecord(subject, directory, credentialVersion) {
+  const reader = sessionReaderFor(path.resolve(directory, ".gather-users.sqlite"));
+  if (!reader) return null;
+  try {
+    // data_version changes after external commits, including from another
+    // connection in this process. Never reuse an authorization across a write.
+    const version = reader.version.get().data_version;
+    if (version !== reader.dataVersion) {
+      reader.entries.clear();
+      reader.dataVersion = version;
+    }
+    const key = JSON.stringify([subject, credentialVersion]);
+    if (reader.entries.has(key)) return reader.entries.get(key);
+
+    let query = reader.user;
+    if (credentialVersion !== null) {
+      reader.local ??= reader.db.prepare(
+        `SELECT users.role,users.enabled,local_credentials.version
+         FROM (SELECT ? AS subject) AS login
+         LEFT JOIN users ON users.subject=login.subject
+         LEFT JOIN local_credentials ON local_credentials.subject=login.subject`,
+      );
+      query = reader.local;
+    }
+    const row = query.get(subject) ?? null;
+    if (reader.entries.size >= maxSessionUsers) reader.entries.delete(reader.entries.keys().next().value);
+    reader.entries.set(key, row);
+    return row;
+  } catch (error) {
+    closeSessionReader();
+    throw error;
+  }
+}
+
+export function sessionAccess(token, directory = usersDirectory()) {
+  const subject = token?.sub;
+  const isBootstrap = bootstrapAdmin(subject);
+  const isLocal = Number.isSafeInteger(token?.localCredentialVersion);
+  const localLogin = localAccountsEnabled();
+  const credentialVersion = isLocal && localLogin ? token.localCredentialVersion : null;
+  const row =
+    subject && (!isBootstrap || credentialVersion !== null)
+      ? sessionRecord(subject, directory, credentialVersion)
+      : null;
+  const role = isBootstrap ? "admin" : (row?.role ?? "viewer");
+  const allowed = isBootstrap || row?.enabled == null || Boolean(row.enabled);
+  const enabled = allowed && (localLogin ? isLocal && row?.version === credentialVersion : !isLocal);
+  return { role, enabled };
 }
 export function usersStore(directory = usersDirectory()) {
   fs.mkdirSync(directory, { recursive: true });

@@ -1,11 +1,14 @@
-Gather 1.1.9
+Gather 1.1.10
 
 Gather is a derivative of Homepage (https://github.com/gethomepage/homepage),
 initially based on Homepage v2.4.0, commit
 6b6926108e35c3902dd23f6bc337162b7289450b.
 
-Homepage copyright and contributor notices, the inherited README.upstream.md,
-and the upstream source history are retained. Gather additions are copyright
+Homepage copyright and contributor notices and upstream source history are
+retained. The inherited README remains available in the v1.1.8 archive:
+https://github.com/daredevilbear/gather/blob/v1.1.8/README.upstream.md
+
+Gather additions are copyright
 their respective contributors and distributed under the same GNU General
 Public License, version 3. See LICENSE for the full license text.
 

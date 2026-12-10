@@ -6,8 +6,22 @@ import database from "../../../system/database.cjs";
 import vault from "../../../system/vault.cjs";
 
 import { ConfigError } from "./config-store";
+import { controllerBlocked, controllerOnline } from "./controller-status";
+import controllerStatus from "./controller-status-store";
 export const MAX_UPLOAD = 257 * 1024 * 1024;
 const terminal = ["complete", "confirmed", "rolled_back", "failed"];
+const phases = new Set([
+  ...terminal,
+  "uploaded",
+  "queued",
+  "backing_up",
+  "inspecting",
+  "validated",
+  "restore_queued",
+  "applying",
+  "awaiting_confirmation",
+  "rolling_back",
+]);
 const fail = (message, status = 400) => {
   throw new ConfigError(message, status);
 };
@@ -30,7 +44,7 @@ export function jobDirectory(id) {
 }
 export function readJob(id) {
   const job = JSON.parse(fs.readFileSync(path.join(jobDirectory(id), "job.json"), "utf8"));
-  if (job.id !== id) fail("Invalid backup job.", 409);
+  if (job?.id !== id || !phases.has(job.phase)) fail("Invalid backup job.", 409);
   return job;
 }
 export function activeMaintenance() {
@@ -56,7 +70,7 @@ function publicJob(job) {
     created: job.created,
     started: job.started || null,
     deadline: job.deadline || null,
-    message: job.message || "Waiting for the recovery controller.",
+    message: typeof job.message === "string" && job.message ? job.message : "Waiting for the recovery controller.",
     result: result
       ? {
           version: result.version,
@@ -81,9 +95,16 @@ export function listBackups(subject) {
       }
     })
     .sort((a, b) => b.created - a.created);
-  const active = activeMaintenance();
+  const controller = database.control(vault.locations().directory, controllerStatus);
+  let active;
+  try {
+    active = activeMaintenance();
+  } catch (error) {
+    if (!controllerBlocked(controller)) throw error;
+  }
   return {
     jobs,
+    controller,
     active: active && (active.owner === subject || active.phase === "awaiting_confirmation") ? publicJob(active) : null,
   };
 }
@@ -109,26 +130,32 @@ function version() {
   }
   fail("App version is unavailable.", 503);
 }
-export function withMaintenanceLock(fn) {
-  return database.control(
-    vault.locations().directory,
-    (db) =>
-      database.transaction(db, () => {
-        const state = database.value(db, "state", { phase: "idle" });
-        const heartbeat = database.value(db, "heartbeat", 0);
-        const controller = database.value(db, "controller", {});
-        if (
-          ["awaiting_confirmation", "applying", "rolling_back"].includes(state.phase) ||
-          db.prepare("SELECT id FROM requests WHERE id=1").get()
-        )
-          fail("Finish the pending system configuration change first.", 409);
-        if (Date.now() - heartbeat > 20000 || heartbeat > Date.now() + 5000 || controller.backupFormat !== 1)
-          fail("Update all components and wait for a healthy recovery controller before making a backup.", 503);
-        return fn(db);
-      }),
-    true,
-  );
+function maintenanceTransaction(fn) {
+  return database.control(vault.locations().directory, (db) => database.transaction(db, () => fn(db)), true);
 }
+
+function checkNewMaintenance(db) {
+  const state = database.value(db, "state", { phase: "idle" });
+  const status = controllerStatus(db);
+  const controller = database.value(db, "controller", {});
+  if (
+    ["awaiting_confirmation", "applying", "rolling_back"].includes(state.phase) ||
+    db.prepare("SELECT id FROM requests WHERE id=1").get()
+  )
+    fail("Finish the pending system configuration change first.", 409);
+  if (controllerBlocked(status))
+    fail("The recovery controller is blocked. Check its status before starting maintenance.", 503);
+  if (!controllerOnline(status) || controller.backupFormat !== 1)
+    fail("Update all components and wait for a healthy recovery controller before making a backup.", 503);
+}
+
+export function withMaintenanceLock(fn) {
+  return maintenanceTransaction((db) => {
+    checkNewMaintenance(db);
+    return fn(db);
+  });
+}
+
 export function queueBackup(action, password, subject, id) {
   if (
     !["backup", "inspect"].includes(action) ||
@@ -186,41 +213,46 @@ export function queueBackup(action, password, subject, id) {
   });
 }
 export function backupAction(action, id, token) {
-  const job = readJob(id),
-    file = path.join(jobDirectory(id), "job.json");
-  if (action === "confirm") {
-    if (job.phase !== "awaiting_confirmation" || job.deadline <= Date.now())
-      fail("No restore is awaiting confirmation.", 409);
-    if (
-      !Number.isInteger(token.gatherLoginAt) ||
-      token.gatherLoginAt < Math.ceil((job.activated || job.started) / 1000) ||
-      token.gatherLoginRevision !== process.env.GATHER_SYSTEM_REVISION
-    )
-      fail("Sign out, sign in to the restored installation, then confirm.", 403);
-    job.confirmed = true;
-    vault.atomicWrite(file, job);
-    return publicJob(job);
-  }
-  if (job.owner !== token.sub) fail("This backup belongs to a different administrator.", 403);
-  if (action === "restore")
-    return withMaintenanceLock(() => {
+  return maintenanceTransaction((db) => {
+    if (controllerStatus(db).phase === "manual_recovery")
+      fail("Manual maintenance recovery is required. Check Troubleshooting before changing backup jobs.", 503);
+    const job = readJob(id);
+    const directory = jobDirectory(id);
+    const file = path.join(directory, "job.json");
+    if (action === "confirm") {
+      if (job.phase !== "awaiting_confirmation" || job.deadline <= Date.now() || activeMaintenance()?.id !== id)
+        fail("No restore is awaiting confirmation.", 409);
+      if (
+        !Number.isInteger(token.gatherLoginAt) ||
+        token.gatherLoginAt < Math.ceil((job.activated || job.started) / 1000) ||
+        token.gatherLoginRevision !== process.env.GATHER_SYSTEM_REVISION
+      )
+        fail("Sign out, sign in to the restored installation, then confirm.", 403);
+      job.confirmed = true;
+      vault.atomicWrite(file, job);
+      return publicJob(job);
+    }
+    if (job.owner !== token.sub) fail("This backup belongs to a different administrator.", 403);
+    if (action === "restore") {
+      checkNewMaintenance(db);
       if (job.phase !== "validated" || activeMaintenance()?.id !== id)
         fail("Inspect the backup before restoring.", 409);
       job.phase = "restore_queued";
       vault.atomicWrite(file, job);
       return publicJob(job);
-    });
-  if (action === "cancel" && job.phase === "validated") {
-    job.phase = "failed";
-    job.message = "Restore cancelled before any live data changed.";
-    delete job.secret;
-    vault.atomicWrite(file, job);
-    return publicJob(job);
-  }
-  if (action === "delete" && [...terminal, "uploaded"].includes(job.phase)) {
-    if (activeMaintenance()?.id === id) fs.rmSync(path.join(maintenanceDirectory(), "active.json"));
-    fs.rmSync(jobDirectory(id), { recursive: true });
-    return { deleted: true };
-  }
-  fail("This operation is not available in the current backup state.", 409);
+    }
+    if (action === "cancel" && job.phase === "validated") {
+      job.phase = "failed";
+      job.message = "Restore cancelled before any live data changed.";
+      delete job.secret;
+      vault.atomicWrite(file, job);
+      return publicJob(job);
+    }
+    if (action === "delete" && [...terminal, "uploaded"].includes(job.phase)) {
+      if (activeMaintenance()?.id === id) fs.rmSync(path.join(maintenanceDirectory(), "active.json"));
+      fs.rmSync(directory, { recursive: true });
+      return { deleted: true };
+    }
+    fail("This operation is not available in the current backup state.", 409);
+  });
 }

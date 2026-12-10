@@ -16,7 +16,7 @@ Release downloads and the documentation record the verified source image digests
 
 Use annotated `vMAJOR.MINOR.PATCH` Git tags on `main`. Homepage tags inherited by a
 local checkout are not Gather releases; do not push them with `--tags`. Gather's
-initial baseline remains documented by commit in `NOTICE` and README.upstream.md.
+initial baseline remains documented by commit in `NOTICE` and the [archived upstream README](https://github.com/daredevilbear/gather/blob/v1.1.8/README.upstream.md).
 
 - `dev` images come from `dev`; `latest` images come from `main`.
 - `sha-<full SHA>` tags are created once. Reruns reuse the existing source digest.

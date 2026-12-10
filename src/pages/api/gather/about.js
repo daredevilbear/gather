@@ -4,6 +4,7 @@ import path from "node:path";
 import database from "../../../../system/database.cjs";
 import vault from "../../../../system/vault.cjs";
 
+import controllerStatus from "utils/gather/controller-status-store";
 import { workspaceIdentity } from "utils/gather/workspace-identity";
 function source(file) {
   for (const root of ["/usr/share/gather", process.cwd()]) {
@@ -25,7 +26,7 @@ export default async function handler(req, res) {
       try {
         controller = database.control(vault.locations().directory, (db) => ({
           ...database.value(db, "controller", {}),
-          heartbeat: database.value(db, "heartbeat", null),
+          ...controllerStatus(db),
         }));
       } catch {
         /* Report unavailable without leaking storage errors. */

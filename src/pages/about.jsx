@@ -6,6 +6,7 @@ import useSWR from "swr";
 import { notificationRequest } from "./notification-health";
 
 import styles from "components/settings/editor.module.css";
+import { controllerWarning } from "utils/gather/controller-status";
 
 export function componentWarnings(app, notification, controller, now = Date.now()) {
   return [
@@ -28,9 +29,7 @@ export function componentWarnings(app, notification, controller, now = Date.now(
       controller.revision !== "unknown" &&
       controller.revision !== app.revision &&
       "The recovery controller and app were built from different commits.",
-    !controller?.heartbeat || now - controller.heartbeat > 20000
-      ? "The recovery controller is unavailable or out of date."
-      : null,
+    controllerWarning(controller, now),
   ].filter(Boolean);
 }
 export default function About() {

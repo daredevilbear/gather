@@ -23,19 +23,22 @@ class Stage(StrEnum):
     ROLLBACK_RESTART = "rollback_restart"
 
 
-def report_failure(stage: Stage, error: Exception):
+def failure_category(error: Exception):
     if isinstance(error, sqlite3.Error):
-        category = "database"
-    elif isinstance(error, TimeoutError):
-        category = "timeout"
-    elif isinstance(error, (OSError, http.client.HTTPException)):
-        category = "io"
-    elif isinstance(error, (ValueError, TypeError, KeyError, RecursionError)):
-        category = "invalid_data"
-    elif isinstance(error, RuntimeError):
-        category = "operation_failed"
-    else:
-        category = "unexpected"
+        return "database"
+    if isinstance(error, TimeoutError):
+        return "timeout"
+    if isinstance(error, (OSError, http.client.HTTPException)):
+        return "io"
+    if isinstance(error, (ValueError, TypeError, KeyError, RecursionError)):
+        return "invalid_data"
+    if isinstance(error, RuntimeError):
+        return "operation_failed"
+    return "unexpected"
+
+
+def report_failure(stage: Stage, error: Exception):
     print(
-        f"Gather controller error stage={stage.value} category={category}", flush=True
+        f"Gather controller error stage={stage.value} category={failure_category(error)}",
+        flush=True,
     )

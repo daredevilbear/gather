@@ -5,6 +5,7 @@ import { useState } from "react";
 import useSWR from "swr";
 
 import styles from "components/settings/editor.module.css";
+import { controllerBlocked, controllerFailure, controllerWarning } from "utils/gather/controller-status";
 async function backupRequest(body) {
   const response = await fetch("/api/gather/backups", {
     cache: "no-store",
@@ -37,6 +38,11 @@ export default function Backups({ request = backupRequest, refreshInterval = 300
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const active = data?.active;
+  const controller = data?.controller;
+  const blocked = controllerBlocked(controller);
+  const manualRecovery = controller?.phase === "manual_recovery";
+  const warning = controller && controllerWarning(controller);
+  const lastFailure = controllerFailure(controller);
   const pending = active && !["complete", "confirmed", "rolled_back", "failed"].includes(active.phase);
   async function action(body) {
     setBusy(true);
@@ -100,6 +106,8 @@ export default function Backups({ request = backupRequest, refreshInterval = 300
         Gather snapshot is limited to 256 MiB and 10,000 files.
       </p>
       {error && <p role="alert">{error.message}</p>}
+      {warning && <p role="alert">{warning}</p>}
+      {lastFailure && <p>{lastFailure}</p>}
       <p role="status">{message}</p>
       {data && (
         <>
@@ -115,7 +123,7 @@ export default function Backups({ request = backupRequest, refreshInterval = 300
                 action({ action: "backup", password });
               }}
             >
-              <fieldset disabled={busy || pending}>
+              <fieldset disabled={busy || pending || blocked}>
                 <label>
                   Backup passphrase{" "}
                   <input
@@ -153,7 +161,7 @@ export default function Backups({ request = backupRequest, refreshInterval = 300
               and version. Inspection does not replace live data.
             </p>
             <form onSubmit={inspect}>
-              <fieldset disabled={busy || pending}>
+              <fieldset disabled={busy || pending || blocked}>
                 <label>
                   Gather backup{" "}
                   <input type="file" accept=".gather" required onChange={(e) => setFile(e.target.files[0] || null)} />
@@ -197,12 +205,12 @@ export default function Backups({ request = backupRequest, refreshInterval = 300
                     <input value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
                   </label>
                   <button
-                    disabled={busy || confirmation !== "RESTORE"}
+                    disabled={busy || blocked || confirmation !== "RESTORE"}
                     onClick={() => action({ action: "restore", id: active.id })}
                   >
                     Restore this snapshot
                   </button>
-                  <button disabled={busy} onClick={() => action({ action: "cancel", id: active.id })}>
+                  <button disabled={busy || manualRecovery} onClick={() => action({ action: "cancel", id: active.id })}>
                     Cancel restore
                   </button>
                 </>
@@ -213,7 +221,10 @@ export default function Backups({ request = backupRequest, refreshInterval = 300
                   <button onClick={() => signOut({ callbackUrl: "/backups" })}>
                     Sign out to verify a fresh sign-in
                   </button>
-                  <button disabled={busy} onClick={() => action({ action: "confirm", id: active.id })}>
+                  <button
+                    disabled={busy || manualRecovery}
+                    onClick={() => action({ action: "confirm", id: active.id })}
+                  >
                     Confirm restored installation
                   </button>
                 </>
@@ -238,7 +249,7 @@ export default function Backups({ request = backupRequest, refreshInterval = 300
                   </p>
                 )}
                 {["uploaded", "complete", "confirmed", "rolled_back", "failed"].includes(job.phase) && (
-                  <button disabled={busy} onClick={() => action({ action: "delete", id: job.id })}>
+                  <button disabled={busy || manualRecovery} onClick={() => action({ action: "delete", id: job.id })}>
                     Delete server copy
                   </button>
                 )}

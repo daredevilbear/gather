@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import database from "../../../system/database.cjs";
 import vault from "../../../system/vault.cjs";
 
-import { activeMaintenance, backupAction, jobDirectory, listBackups, queueBackup } from "./backup-store";
+import { activeMaintenance, backupAction, jobDirectory, listBackups, queueBackup, readJob } from "./backup-store";
 let directory;
 beforeEach(() => {
   directory = fs.mkdtempSync(path.join(os.tmpdir(), "gather-backup-jobs-"));
@@ -25,6 +25,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   fs.rmSync(directory, { recursive: true, force: true });
 });
 it("queues only protected metadata and an encrypted derived key, and never returns secret material", () => {
@@ -72,4 +73,64 @@ it("requires a fresh sign-in before accepting a restore, and hides secret fields
   expect(confirmed.secret).toBeUndefined();
   expect(activeMaintenance().confirmed).toBe(true);
   expect(() => backupAction("delete", result.id, { sub: "restored-admin" })).toThrow(/different administrator/);
+});
+
+it.each([
+  ["restore", "validated", "failed"],
+  ["cancel", "validated", "restore_queued"],
+  ["confirm", "awaiting_confirmation", "rolling_back"],
+])("re-reads the job after locking before %s can change it", (action, phase, competingPhase) => {
+  const { id } = queueBackup("backup", "long-test-password", "admin");
+  const file = path.join(jobDirectory(id), "job.json");
+  const job = { ...readJob(id), phase, started: Date.now(), deadline: Date.now() + 60000 };
+  vault.atomicWrite(file, job);
+
+  const transaction = database.transaction;
+  vi.spyOn(database, "transaction").mockImplementationOnce((db, run) =>
+    transaction(db, () => {
+      vault.atomicWrite(file, { ...job, phase: competingPhase });
+      return run();
+    }),
+  );
+
+  expect(() =>
+    backupAction(action, id, {
+      sub: "admin",
+      gatherLoginAt: Math.ceil(Date.now() / 1000),
+      gatherLoginRevision: "revision",
+    }),
+  ).toThrow(/Inspect the backup|not available|No restore/);
+  expect(readJob(id).phase).toBe(competingPhase);
+});
+
+it("shows manual recovery even when the active job cannot be read and blocks backup changes", () => {
+  const { id } = queueBackup("backup", "long-test-password", "admin");
+  const active = path.join(directory, "control/maintenance/active.json");
+  fs.writeFileSync(active, "{");
+  database.control(
+    directory,
+    (db) =>
+      database.put(db, "controller_status", {
+        phase: "manual_recovery",
+        stage: "maintenance_recovery",
+        lastFailure: {
+          stage: "maintenance_recovery",
+          category: "invalid_data",
+          at: Date.now(),
+          extra: "synthetic-secret",
+        },
+      }),
+    true,
+  );
+  const listing = listBackups("admin");
+  expect(listing.active).toBeNull();
+  expect(listing.controller).toMatchObject({ phase: "manual_recovery", stage: "maintenance_recovery" });
+  expect(JSON.stringify(listing)).not.toContain("synthetic-secret");
+  expect(() => queueBackup("backup", "long-test-password", "admin")).toThrow(/controller is blocked/);
+  expect(() => backupAction("delete", id, { sub: "admin" })).toThrow(/Manual maintenance recovery/);
+  expect(fs.readFileSync(active, "utf8")).toBe("{");
+
+  vault.atomicWrite(active, { id });
+  vault.atomicWrite(path.join(jobDirectory(id), "job.json"), { id, phase: { invalid: true }, owner: "admin" });
+  expect(listBackups("admin")).toMatchObject({ jobs: [], active: null, controller: { phase: "manual_recovery" } });
 });

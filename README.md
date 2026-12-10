@@ -29,16 +29,16 @@ built on the inherited dashboard and widget system.
 - Homepage-compatible integrations plus Gather additions, including vCenter,
   Bitcoin Node, Bitaxe, NerdAxe, Wazuh, and Velociraptor.
 
-## Install 1.1.9
+## Install 1.1.10
 
-Gather 1.1.9 uses three independently deployable images, all built from the same
+Gather 1.1.10 uses three independently deployable images, all built from the same
 source revision for `linux/amd64` and `linux/arm64`:
 
 | Image                                            | Purpose                                            | Release tag |
 | ------------------------------------------------ | -------------------------------------------------- | ----------- |
-| `ghcr.io/daredevilbear/gather`                   | Dashboard                                          | `1.1.9`     |
-| `ghcr.io/daredevilbear/gather-notifications`     | Optional inbox and Web Push companion              | `1.1.9`     |
-| `ghcr.io/daredevilbear/gather-system-controller` | Optional recovery controller with Docker authority | `1.1.9`     |
+| `ghcr.io/daredevilbear/gather`                   | Dashboard                                          | `1.1.10`    |
+| `ghcr.io/daredevilbear/gather-notifications`     | Optional inbox and Web Push companion              | `1.1.10`    |
+| `ghcr.io/daredevilbear/gather-system-controller` | Optional recovery controller with Docker authority | `1.1.10`    |
 
 Follow [INSTALL.md](INSTALL.md) for a complete dashboard example with persistent
 configuration, authentication, and HTTPS proxy requirements. Enable the optional
@@ -102,7 +102,7 @@ changes deployment infrastructure. See [RELEASING.md](RELEASING.md).
 Gather retains Homepage's [GPL-3.0 license](LICENSE), contributor history, and
 upstream notices. The initial baseline is Homepage v2.4.0, independent of Gather's
 1.0.0 release version. See [NOTICE](NOTICE) and the preserved
-[upstream README](README.upstream.md). Dependencies retain their own licenses.
+[archived upstream README](https://github.com/daredevilbear/gather/blob/v1.1.8/README.upstream.md). Dependencies retain their own licenses.
 
 ## Configuration migration
 
