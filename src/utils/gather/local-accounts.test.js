@@ -143,3 +143,44 @@ it("does not claim pending OIDC roles from unverified local email and blocks loc
   vi.stubEnv("GATHER_OIDC_ISSUER", "https://issuer.example.test");
   expect(sessionAccess(token, dir).enabled).toBe(false);
 });
+
+it("observes another connection's WAL commits before reusing cached access", async () => {
+  store.addLocal(alice, "Admin");
+  const user = await store.authenticate("alice", alice.password);
+  const token = { sub: user.id, localCredentialVersion: user.localCredentialVersion };
+  const db = new DatabaseSync(path.join(dir, ".gather-users.sqlite"));
+  try {
+    db.exec("PRAGMA journal_mode=WAL");
+    expect(sessionAccess(token, dir)).toEqual({ role: "editor", enabled: true });
+    expect(sessionAccess(token, dir)).toEqual({ role: "editor", enabled: true });
+    db.prepare("UPDATE users SET role=?, enabled=? WHERE subject=?").run("viewer", 0, user.id);
+    expect(sessionAccess(token, dir)).toEqual({ role: "viewer", enabled: false });
+    db.exec("BEGIN");
+    db.prepare("UPDATE users SET enabled=? WHERE subject=?").run(1, user.id);
+    db.prepare("UPDATE local_credentials SET version=2 WHERE subject=?").run(user.id);
+    db.exec("COMMIT");
+    expect(sessionAccess(token, dir)).toEqual({ role: "viewer", enabled: false });
+    expect(sessionAccess({ ...token, localCredentialVersion: 2 }, dir)).toEqual({ role: "viewer", enabled: true });
+  } finally {
+    db.close();
+  }
+});
+
+it("reopens the users database when a restore replaces it", async () => {
+  store.addLocal(alice, "Admin");
+  const user = await store.authenticate("alice", alice.password);
+  const token = { sub: user.id, localCredentialVersion: user.localCredentialVersion };
+  expect(sessionAccess(token, dir).enabled).toBe(true);
+
+  const file = path.join(dir, ".gather-users.sqlite");
+  const replacement = path.join(dir, "replacement.sqlite");
+  fs.copyFileSync(file, replacement);
+  const db = new DatabaseSync(replacement);
+  try {
+    db.prepare("UPDATE users SET enabled=0 WHERE subject=?").run(user.id);
+  } finally {
+    db.close();
+  }
+  fs.renameSync(replacement, file);
+  expect(sessionAccess(token, dir)).toEqual({ role: "editor", enabled: false });
+});

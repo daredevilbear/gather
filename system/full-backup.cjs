@@ -120,7 +120,7 @@ function snapshot(base, target, info) {
           const copy = new DatabaseSync(destination, { allowExtension: false });
           try {
             copy.exec(
-              "PRAGMA trusted_schema=OFF; DELETE FROM requests; DELETE FROM control WHERE key IN ('heartbeat','controller','confirmed','maintenance')",
+              "PRAGMA trusted_schema=OFF; DELETE FROM requests; DELETE FROM control WHERE key IN ('heartbeat','controller','controller_status','confirmed','maintenance')",
             );
             copy.prepare("INSERT OR REPLACE INTO control VALUES ('state',?)").run(JSON.stringify({ phase: "idle" }));
           } finally {

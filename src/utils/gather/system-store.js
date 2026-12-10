@@ -7,6 +7,8 @@ import vault from "../../../system/vault.cjs";
 
 import { maintenanceBusy } from "./backup-store";
 import { ConfigError } from "./config-store";
+import { controllerBlocked, controllerOnline } from "./controller-status";
+import controllerStatus from "./controller-status-store";
 import { oidcProviderId } from "./oidc";
 import { localAccountsEnabled } from "./users-store";
 const fail = (m, status = 400) => {
@@ -30,15 +32,15 @@ function url(value, httpsOnly = true) {
     fail("Enter a valid URL without credentials, query strings or fragments.");
   }
 }
-export function state() {
-  return database.control(vault.locations().directory, (db) => database.value(db, "state", { phase: "idle" }));
-}
 export function publicConfig() {
   const app = vault.read("app"),
     notification = vault.read("notification");
   return {
     revision: app.revision,
-    status: state(),
+    ...database.control(vault.locations().directory, (db) => ({
+      status: database.value(db, "state", { phase: "idle" }),
+      controller: controllerStatus(db),
+    })),
     configured: true,
     origin: app.env.GATHER_EXTERNAL_URL,
     localLogin: localAccountsEnabled(app.env),
@@ -178,12 +180,14 @@ export function stage(records, subject) {
     p.directory,
     (db) =>
       database.transaction(db, () => {
+        const controller = controllerStatus(db);
+        if (controllerBlocked(controller))
+          fail("The recovery controller is blocked. Check its status before applying settings.", 503);
         if (maintenanceBusy()) fail("Finish the pending backup or restore before changing system settings.", 409);
         const status = database.value(db, "state", { phase: "idle" });
         if (["awaiting_confirmation", "applying", "rolling_back"].includes(status.phase))
           fail("A configuration change is already awaiting confirmation.", 409);
-        const heartbeat = database.value(db, "heartbeat", 0);
-        if (Date.now() - heartbeat > 20000 || heartbeat > Date.now() + 5000)
+        if (!controllerOnline(controller))
           fail("The recovery controller is not available. Changes cannot be applied safely.", 503);
         if (db.prepare("SELECT id FROM requests WHERE id=1").get()) fail("Another apply request is queued.", 409);
         // Recheck inside the write transaction: another activation may have completed

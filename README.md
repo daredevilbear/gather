@@ -102,7 +102,7 @@ changes deployment infrastructure. See [RELEASING.md](RELEASING.md).
 Gather retains Homepage's [GPL-3.0 license](LICENSE), contributor history, and
 upstream notices. The initial baseline is Homepage v2.4.0, independent of Gather's
 1.0.0 release version. See [NOTICE](NOTICE) and the preserved
-[upstream README](README.upstream.md). Dependencies retain their own licenses.
+[archived upstream README](https://github.com/daredevilbear/gather/blob/v1.1.8/README.upstream.md). Dependencies retain their own licenses.
 
 ## Configuration migration
 

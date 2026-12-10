@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import styles from "./editor.module.css";
+
+import { controllerBlocked, controllerFailure, controllerWarning } from "utils/gather/controller-status";
 async function call(body) {
   const r = await fetch("/api/gather/system", {
     credentials: "same-origin",
@@ -137,6 +139,8 @@ export default function SystemSettings({ embedded = false, preview = false, onDi
     }
     return true;
   }
+  const warning = config?.controller && controllerWarning(config.controller);
+  const lastFailure = controllerFailure(config?.controller);
   return (
     <Container className={embedded ? styles.systemSection : styles.editor}>
       <p>
@@ -180,6 +184,8 @@ export default function SystemSettings({ embedded = false, preview = false, onDi
                 Status: <strong>{config.status.phase.replaceAll("_", " ")}</strong>
                 {config.status.reason ? ` — ${config.status.reason}` : ""}
               </p>
+              {warning && <p role="status">{warning}</p>}
+              {lastFailure && <p>{lastFailure}</p>}
               <button onClick={() => window.location.reload()}>Refresh status</button>
               {config.status.phase === "awaiting_confirmation" && (
                 <div className={styles.notice}>
@@ -207,7 +213,11 @@ export default function SystemSettings({ embedded = false, preview = false, onDi
             <fieldset
               ref={formRef}
               className={styles.form}
-              disabled={busy || ["applying", "awaiting_confirmation", "rolling_back"].includes(config.status.phase)}
+              disabled={
+                busy ||
+                controllerBlocked(config.controller) ||
+                ["applying", "awaiting_confirmation", "rolling_back"].includes(config.status.phase)
+              }
             >
               {config.localLogin ? (
                 <section className={styles.card}>
