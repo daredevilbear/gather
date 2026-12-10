@@ -1,5 +1,24 @@
 # Gather release notes
 
+## 1.1.10
+
+- Publish the recovery controller heartbeat before maintenance and show the
+  blocked step and the last failure in About, Backups, and System settings.
+- Preserve interrupted-restore evidence and report manual recovery once per
+  incident. Recover an interrupted restore even if it removed the control
+  database before copying its replacement.
+- Serialize restore, confirm, cancel, and rollback decisions so a later write
+  cannot overwrite a newer backup job state.
+- Reuse SQLite connections and cache authorization lookups. Committed role
+  changes, access revocations, and password resets take effect on the next lookup.
+- Extract editor sections while preserving their behavior. Retain Homepage
+  attribution and link to the upstream README in the Gather 1.1.8 archive.
+- Update transitive protobufjs 7.x to 7.6.6 for CVE-2026-137193 and CVE-2026-137194.
+
+Upgrade the dashboard and enabled companions together using the immutable
+image set in the release. Existing 1.1.x installations can upgrade in place.
+Preserve configuration, SQLite state, notification subscriptions, and keys.
+
 ## 1.1.9
 
 - Recover from malformed maintenance records so the controller can keep writing
