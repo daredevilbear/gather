@@ -10,12 +10,17 @@ from pathlib import Path
 SCHEMA = 1
 
 
-def open_database(root):
+class ControlDatabaseMissing(FileNotFoundError):
+    pass
+
+
+def open_database(root, *, control_only=False):
     root = Path(root)
-    paths = [
-        root / part / "settings.sqlite" for part in ("control", "app", "notification")
-    ]
-    if not all(p.is_file() for p in paths):
+    domains = () if control_only else ("app", "notification")
+    paths = [root / part / "settings.sqlite" for part in ("control", *domains)]
+    if not paths[0].is_file():
+        raise ControlDatabaseMissing()
+    if not all(p.is_file() for p in paths[1:]):
         raise RuntimeError("System databases are not initialized")
     db = sqlite3.connect(
         paths[0].resolve().as_uri() + "?mode=rw",
@@ -26,11 +31,11 @@ def open_database(root):
     try:
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("PRAGMA foreign_keys=ON")
-        for name, file in zip(("app", "notification"), paths[1:]):
+        for name, file in zip(domains, paths[1:]):
             db.execute(
                 "ATTACH DATABASE ? AS " + name, (file.resolve().as_uri() + "?mode=rw",)
             )
-        for name in ("main", "app", "notification"):
+        for name in ("main", *domains):
             if db.execute("PRAGMA " + name + ".user_version").fetchone()[0] != SCHEMA:
                 raise RuntimeError("Unsupported system database schema")
             if db.execute("PRAGMA " + name + ".journal_mode").fetchone()[0] != "delete":
@@ -63,11 +68,12 @@ def event(db, action, revision):
 
 
 class Transaction:
-    def __init__(self, root):
+    def __init__(self, root, *, control_only=False):
         self.root = root
+        self.control_only = control_only
 
     def __enter__(self):
-        self.db = open_database(self.root)
+        self.db = open_database(self.root, control_only=self.control_only)
         try:
             self.db.execute("BEGIN IMMEDIATE")
             return self.db

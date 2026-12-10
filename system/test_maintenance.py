@@ -6,9 +6,10 @@ import unittest
 import uuid
 from contextlib import redirect_stdout
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import Mock
 
+from controller import Controller
+from database import Transaction, initialize
 from maintenance import Maintenance, load, write
 
 
@@ -30,11 +31,9 @@ class MaintenanceTests(unittest.TestCase):
             "created": int(time.time() * 1000),
             "secret": {"encrypted": True},
         }
-        self.controller = SimpleNamespace(
-            root=self.root,
-            containers=["app", "notification", "gateway"],
-            ready=lambda: True,
-        )
+        initialize(self.root, {"app": {}, "notification": {}})
+        self.controller = Controller(self.root, "app", "notification", "gateway")
+        self.controller.ready = Mock(return_value=True)
         self.calls = []
         self.api = lambda method, target, data=None: self.api_call(method, target, data)
         self.maintenance = Maintenance(self.controller, self.api)
@@ -141,6 +140,28 @@ class MaintenanceTests(unittest.TestCase):
         self.save()
         self.maintenance.tick()
         self.assertEqual(self.read()["phase"], "confirmed")
+
+    def test_confirmation_written_during_health_check_is_observed_under_lock(self):
+        now = int(time.time() * 1000)
+        self.job.update(
+            phase="awaiting_confirmation",
+            started=now - 130_000,
+            deadline=now + 120_000,
+            running=["app", "notification"],
+        )
+        self.save()
+
+        def confirm_during_readiness():
+            with Transaction(self.root):
+                job = self.read()
+                job["confirmed"] = True
+                write(self.file, job)
+            return True
+
+        self.controller.ready = confirm_during_readiness
+        self.maintenance.tick()
+        self.assertEqual(self.read()["phase"], "confirmed")
+        self.assertTrue(self.read()["confirmed"])
 
     def test_unready_gateway_blocks_restore_confirmation(self):
         now = int(time.time() * 1000)

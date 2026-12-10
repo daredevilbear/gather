@@ -20,6 +20,10 @@ JOB_ID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
 INVALID_MESSAGE = "The queued maintenance job was invalid. Submit the operation again."
 
 
+class ManualRecoveryRequired(ValueError):
+    pass
+
+
 class InvalidMaintenance(ValueError):
     def __init__(self, file=None, job=None):
         super().__init__("Invalid maintenance record")
@@ -284,7 +288,9 @@ class Maintenance:
         (file.parent / "writers-stopping.json").unlink(missing_ok=True)
         job.pop("secret", None)
 
-    def rollback(self, file, job):
+    def rollback(self, file, job, *, control_available=True):
+        if control_available:
+            self.controller.working(Stage.MAINTENANCE_RECOVERY)
         job["phase"] = "rolling_back"
         write(file, job)
         self.stop(job)
@@ -294,6 +300,27 @@ class Maintenance:
         job["message"] = "The previous Gather state was restored."
         self.cleanup(file, job)
         write(file, job)
+
+    def recover_without_control(self):
+        # Only resume after the persisted job proves that a restore replaced
+        # live data. The web app cannot take the lock or mutate the job while
+        # the control database is missing or corrupt.
+        try:
+            loaded = self.request()
+        except InvalidMaintenance:
+            return False
+        if loaded is None:
+            return False
+        file, job = loaded
+        if (
+            job["phase"] not in ("applying", "rolling_back")
+            or not (file.parent / "restore-started.json").is_file()
+        ):
+            return False
+        if job.get("helper"):
+            self.remove_interrupted_helper(file, job)
+        self.rollback(file, job, control_available=False)
+        return True
 
     def request(self):
         loaded = load(self.controller.root)
@@ -323,66 +350,85 @@ class Maintenance:
                 raise InvalidMaintenance(file, job)
         return loaded
 
-    def reject_invalid(self):
+    def reject_invalid(self, db, error):
         directory = Path(self.controller.root) / "control/maintenance"
-        # The web app uses this same transaction to queue a job and replace the
-        # pointer. Re-read it while locked so a newer job is never discarded.
-        with Transaction(self.controller.root) as db:
-            try:
-                return self.request() is not None
-            except InvalidMaintenance as error:
-                if unfinished_operation(directory):
-                    report_failure(Stage.MAINTENANCE_RECOVERY, error)
-                    return True
-                if error.job is not None:
-                    job = error.job
-                    job.update(phase="failed", message=INVALID_MESSAGE)
-                    job.pop("secret", None)
-                    write(error.file, job)
-                (directory / "active.json").unlink(missing_ok=True)
-                event(db, "maintenance_rejected", None)
-                report_failure(Stage.MAINTENANCE, error)
-                return False
+        if unfinished_operation(directory):
+            raise ManualRecoveryRequired() from None
+        if error.job is not None:
+            job = error.job
+            job.update(phase="failed", message=INVALID_MESSAGE)
+            job.pop("secret", None)
+            write(error.file, job)
+        (directory / "active.json").unlink(missing_ok=True)
+        event(db, "maintenance_rejected", None)
+        report_failure(Stage.MAINTENANCE, error)
 
-    def tick(self):
-        try:
-            loaded = self.request()
-        except InvalidMaintenance:
-            return self.reject_invalid()
-        if not loaded:
-            return False
-        file, job = loaded
-        phase = job["phase"]
-        now = int(time.time() * 1000)
-        if phase in TERMINAL:
-            return False
-        if phase == "validated":
-            if now - job["created"] > 86400000:
-                job.update(
-                    phase="failed",
-                    message="Restore inspection expired. Upload the backup again.",
-                )
-                self.cleanup(file, job)
-                write(file, job)
-            return True
-        if phase == "awaiting_confirmation":
-            if now >= job["deadline"]:
-                self.rollback(file, job)
+    def check_confirmation(self, file, job, now):
+        overdue = now - job.get("activated", job["started"]) > 120_000
+        ready = None
+        if now < job["deadline"] and (job.get("confirmed") or overdue):
+            self.controller.working(Stage.READINESS)
+            ready = self.controller.ready()
+
+        # The browser can confirm while Docker health is being checked.
+        # Re-read under the shared lock and claim rollback before any Docker calls.
+        with Transaction(self.controller.root, control_only=True):
+            current = self.request()
+            if (
+                current is None
+                or current[0] != file
+                or current[1]["phase"] != "awaiting_confirmation"
+            ):
                 return True
-            health_overdue = now - job.get("activated", job["started"]) > 120_000
-            confirmed = job.get("confirmed")
-            ready = (confirmed or health_overdue) and self.controller.ready()
-            if confirmed and ready:
+            job = current[1]
+            if int(time.time() * 1000) >= job["deadline"] or (
+                overdue and ready is False
+            ):
+                job["phase"] = "rolling_back"
+                write(file, job)
+            elif job.get("confirmed") and ready:
                 job.update(
                     phase="confirmed",
                     message="Restore confirmed after a fresh sign-in.",
                 )
                 self.cleanup(file, job)
                 write(file, job)
-            elif health_overdue and not ready:
-                self.rollback(file, job)
-            return True
+                return True
+            else:
+                return True
+        self.rollback(file, job)
+        return True
+
+    def tick(self):
+        directory = Path(self.controller.root) / "control/maintenance"
+        with Transaction(self.controller.root, control_only=True) as db:
+            try:
+                loaded = self.request()
+            except InvalidMaintenance as error:
+                self.reject_invalid(db, error)
+                return False
+            if not loaded:
+                if unfinished_operation(directory):
+                    raise ManualRecoveryRequired()
+                return False
+            file, job = loaded
+            phase = job["phase"]
+            now = int(time.time() * 1000)
+            if phase in TERMINAL:
+                return False
+            if phase == "validated":
+                if now - job["created"] > 86400000:
+                    job.update(
+                        phase="failed",
+                        message="Restore inspection expired. Upload the backup again.",
+                    )
+                    self.cleanup(file, job)
+                    write(file, job)
+                return True
+        if phase == "awaiting_confirmation":
+            return self.check_confirmation(file, job, now)
         if phase in INTERRUPTED:
+            self.controller.working(Stage.MAINTENANCE_RECOVERY)
             if job.get("helper"):
                 self.remove_interrupted_helper(file, job)
             if (file.parent / "restore-started.json").exists():
@@ -397,6 +443,7 @@ class Maintenance:
                 write(file, job)
             return True
         action = "restore" if phase == "restore_queued" else job["action"]
+        self.controller.working(Stage.MAINTENANCE_PLAN)
         try:
             self.plan(file)  # Check fixed mounts/image before stopping anything.
             job["running"] = [
@@ -409,7 +456,7 @@ class Maintenance:
             if len(job["running"]) != 2:
                 raise RuntimeError("Both Gather services must be running")
         except Exception as error:
-            report_failure(Stage.MAINTENANCE_PLAN, error)
+            self.controller.record_failure(error, "working")
             job.update(
                 phase="failed",
                 message="Maintenance requires compatible component images, persistent mounts and both services running.",
@@ -426,6 +473,7 @@ class Maintenance:
             started=now,
         )
         write(file, job)
+        self.controller.working(Stage(action))
         try:
             if action != "inspect":
                 # Keep evidence independent of job.json before stopping writers.
@@ -453,7 +501,7 @@ class Maintenance:
                 self.cleanup(file, job)
             write(file, job)
         except Exception as error:
-            report_failure(Stage(action), error)
+            self.controller.record_failure(error, "working")
             if (file.parent / "restore-started.json").exists():
                 self.rollback(file, job)
             else:

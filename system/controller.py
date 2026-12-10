@@ -10,13 +10,14 @@ import json
 import os
 import re
 import socket
+import sqlite3
 import time
 import uuid
 from pathlib import Path
 
-from database import Transaction, event, get, put
-from diagnostics import Stage, report_failure
-from maintenance import Maintenance
+from database import ControlDatabaseMissing, Transaction, event, get, put
+from diagnostics import Stage, failure_category, report_failure
+from maintenance import Maintenance, ManualRecoveryRequired
 
 DOMAINS = ("app", "notification")
 HEALTH_GRACE_MS = 120_000
@@ -159,7 +160,7 @@ class Controller:
                 )
             put(db, "state", state)
             event(db, "rollback_started", state["revision"])
-        self.stage = Stage.ROLLBACK_RESTART
+        self.working(Stage.ROLLBACK_RESTART)
         self.restart(restoring=True)
         self.stage = Stage.ROLLBACK_STATE
         with Transaction(self.root) as db:
@@ -168,12 +169,40 @@ class Controller:
             event(db, "rolled_back", state["revision"])
         print("System configuration rolled back.", flush=True)
 
-    def tick(self):
-        self.stage = Stage.MAINTENANCE
-        maintenance_active = self.maintenance.tick()
-        self.stage = Stage.HEARTBEAT
-        now = int(time.time() * 1000)
-        with Transaction(self.root) as db:
+    def set_status(self, phase, stage=None, error=None):
+        with Transaction(self.root, control_only=True) as db:
+            previous = get(db, "controller_status", {})
+            if phase == "blocked" and previous.get("phase") == "manual_recovery":
+                return False
+            value = {"phase": phase}
+            if stage is not None:
+                value["stage"] = stage.value
+            if previous.get("lastFailure"):
+                value["lastFailure"] = previous["lastFailure"]
+            entered = previous.get("phase") != phase
+            if error is not None and (phase != "manual_recovery" or entered):
+                value["lastFailure"] = {
+                    "stage": stage.value,
+                    "category": failure_category(error),
+                    "at": int(time.time() * 1000),
+                }
+            if value != previous:
+                put(db, "controller_status", value)
+            return entered
+
+    def working(self, stage):
+        self.stage = stage
+        self.set_status("working", stage)
+
+    def record_failure(self, error, phase="blocked"):
+        report_failure(self.stage, error)
+        try:
+            self.set_status(phase, self.stage, error)
+        except Exception as status_error:
+            report_failure(Stage.HEARTBEAT, status_error)
+
+    def heartbeat(self, now):
+        with Transaction(self.root, control_only=True) as db:
             put(db, "heartbeat", now)
             put(
                 db,
@@ -186,7 +215,44 @@ class Controller:
                     "backupFormat": 1,
                 },
             )
-        if maintenance_active:
+
+    def tick(self):
+        self.stage = Stage.HEARTBEAT
+        now = int(time.time() * 1000)
+        try:
+            self.heartbeat(now)
+        except (ControlDatabaseMissing, sqlite3.DatabaseError) as error:
+            if not isinstance(error, ControlDatabaseMissing) and getattr(
+                error, "sqlite_errorcode", None
+            ) not in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
+                raise
+            # A killed restore helper may have removed or partially copied the
+            # database needed for the heartbeat and web maintenance lock.
+            self.stage = Stage.MAINTENANCE_RECOVERY
+            if not self.maintenance.recover_without_control():
+                self.stage = Stage.HEARTBEAT
+                raise
+            self.heartbeat(int(time.time() * 1000))
+            self.set_status("idle")
+            return
+
+        self.stage = Stage.MAINTENANCE
+        try:
+            self.process_tick(now)
+        except ManualRecoveryRequired as error:
+            self.stage = Stage.MAINTENANCE_RECOVERY
+            if self.set_status("manual_recovery", self.stage, error):
+                print(
+                    "Gather controller requires manual recovery "
+                    "stage=maintenance_recovery category=invalid_data. "
+                    "Maintenance evidence was preserved. See Troubleshooting.",
+                    flush=True,
+                )
+            return
+        self.set_status("idle")
+
+    def process_tick(self, now):
+        if self.maintenance.tick():
             return
         self.stage = Stage.READ_STATE
         state = self.state()
@@ -261,7 +327,7 @@ class Controller:
             db.execute("DELETE FROM requests WHERE id=1")
             event(db, "activation_started", revision)
         try:
-            self.stage = Stage.ACTIVATE_RESTART
+            self.working(Stage.ACTIVATE_RESTART)
             self.restart()
             self.stage = Stage.ACTIVATE_STATE
             with Transaction(self.root) as db:
@@ -271,7 +337,7 @@ class Controller:
                 "System configuration awaiting fresh sign-in confirmation.", flush=True
             )
         except Exception as error:
-            report_failure(self.stage, error)
+            self.record_failure(error, "working")
             reason = (
                 "The updated services could not restart."
                 if self.stage == Stage.ACTIVATE_RESTART
@@ -283,7 +349,7 @@ class Controller:
         try:
             self.tick()
         except Exception as error:
-            report_failure(self.stage, error)
+            self.record_failure(error)
 
 
 def main():

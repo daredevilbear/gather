@@ -212,6 +212,9 @@ with Transaction(sys.argv[1]) as db:
         stdout = io.StringIO()
         with redirect_stdout(stdout):
             self.c.run_tick()
+            # A replacement controller should reuse the durable blocked state.
+            Controller(self.root, "app", "notifications", "gateway").run_tick()
+        self.assertEqual(stdout.getvalue().count("requires manual recovery"), 1)
         self.assertIn("stage=maintenance_recovery", stdout.getvalue())
         self.assertEqual(pointer.read_text(), "{")
         self.assertTrue(marker.is_file())
@@ -219,7 +222,86 @@ with Transaction(sys.argv[1]) as db:
         self.docker.assert_not_called()
         with Transaction(self.root) as db:
             self.assertGreater(get(db, "heartbeat"), 1)
+            status = get(db, "controller_status")
+            self.assertEqual(status["phase"], "manual_recovery")
+            self.assertEqual(status["lastFailure"]["category"], "invalid_data")
             self.assertEqual(db.execute("SELECT id FROM requests").fetchone(), (1,))
+
+        pointer.unlink()
+        with redirect_stdout(io.StringIO()) as retry:
+            self.c.run_tick()
+        self.assertEqual(retry.getvalue(), "")
+        with Transaction(self.root) as db:
+            self.assertEqual(get(db, "controller_status"), status)
+        self.docker.assert_not_called()
+
+        # Restore a valid job record and let the controller run the normal rollback.
+        write(pointer, {"id": self.revision})
+        file = folder / "job.json"
+        write(
+            file,
+            {
+                "id": self.revision,
+                "phase": "applying",
+                "running": self.c.containers[:2],
+            },
+        )
+        with (
+            patch.object(self.c.maintenance, "stop") as stop,
+            patch.object(self.c.maintenance, "helper") as helper,
+            patch.object(self.c.maintenance, "start") as start,
+        ):
+            self.c.run_tick()
+        stop.assert_called_once()
+        helper.assert_called_once()
+        self.assertEqual(helper.call_args.args[2], "rollback")
+        start.assert_called_once()
+        self.assertEqual(json.loads(file.read_text())["phase"], "rolled_back")
+        with Transaction(self.root) as db:
+            self.assertEqual(
+                get(db, "controller_status"),
+                {
+                    "phase": "idle",
+                    "lastFailure": status["lastFailure"],
+                },
+            )
+            self.assertEqual(db.execute("SELECT id FROM requests").fetchone(), (1,))
+
+    def test_interrupted_restore_can_rebuild_missing_control_database(self):
+        folder = self.root / "control/maintenance/jobs" / self.revision
+        folder.mkdir(parents=True)
+        file = folder / "job.json"
+        write(folder.parent.parent / "active.json", {"id": self.revision})
+        write(
+            file,
+            {
+                "id": self.revision,
+                "phase": "applying",
+                "running": self.c.containers[:2],
+            },
+        )
+        write(folder / "restore-started.json", {"started": 1})
+        control_db = self.root / "control/settings.sqlite"
+        backup = control_db.read_bytes()
+        control_db.unlink()
+
+        def restore_control(file, job, action):
+            self.assertEqual(action, "rollback")
+            self.assertEqual(job["phase"], "rolling_back")
+            control_db.write_bytes(backup)
+
+        with (
+            patch.object(self.c.maintenance, "stop") as stop,
+            patch.object(self.c.maintenance, "helper", side_effect=restore_control),
+            patch.object(self.c.maintenance, "start") as start,
+        ):
+            self.c.run_tick()
+        stop.assert_called_once()
+        start.assert_called_once()
+        self.assertEqual(json.loads(file.read_text())["phase"], "rolled_back")
+        with Transaction(self.root, control_only=True) as db:
+            self.assertGreater(get(db, "heartbeat"), 0)
+            self.assertEqual(get(db, "controller_status")["phase"], "idle")
 
     def test_controller_never_accepts_partial_request(self):
         invalid_requests = (
@@ -392,6 +474,7 @@ with Transaction(sys.argv[1]) as db:
 
     def test_loop_error_logs_only_stage_and_allowlisted_category(self):
         settings = {"auth": {"token": "synthetic-secret"}, "key": "synthetic-key"}
+        self.control("heartbeat", 1)
         with patch.object(
             self.c.maintenance, "tick", side_effect=sqlite3.OperationalError(settings)
         ):
@@ -402,6 +485,23 @@ with Transaction(sys.argv[1]) as db:
             stdout.getvalue(),
             "Gather controller error stage=maintenance category=database\n",
         )
+        with Transaction(self.root) as db:
+            self.assertGreater(get(db, "heartbeat"), 1)
+            status = get(db, "controller_status")
+            self.assertEqual(status["phase"], "blocked")
+            self.assertEqual(status["stage"], "maintenance")
+            self.assertEqual(set(status["lastFailure"]), {"stage", "category", "at"})
+            self.assertEqual(status["lastFailure"]["category"], "database")
+            self.assertNotIn("synthetic", json.dumps(status))
+        self.c.run_tick()
+        with Transaction(self.root) as db:
+            self.assertEqual(
+                get(db, "controller_status"),
+                {
+                    "phase": "idle",
+                    "lastFailure": status["lastFailure"],
+                },
+            )
 
     def test_failed_activation_logs_safely_before_rollback(self):
         self.docker.side_effect = [
